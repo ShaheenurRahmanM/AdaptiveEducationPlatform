@@ -1,56 +1,94 @@
 const API_BASE = 'http://localhost:4000/api'
 
-export async function register(email: string, password: string, name: string) {
-  const res = await fetch(`${API_BASE}/auth/register`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password, name })
-  })
-  if (!res.ok) throw new Error(`Register failed: ${res.status}`)
-  return res.json()
+async function ensureBaseUrl() {
+  return API_BASE
 }
 
 export async function login(email: string, password: string) {
-  const res = await fetch(`${API_BASE}/auth/login`, {
+  const base = await ensureBaseUrl()
+  const res = await fetch(`${base}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password })
   })
-  if (!res.ok) throw new Error(`Login failed: ${res.status}`)
+  if (!res.ok) throw new Error('Login failed')
   return res.json()
 }
 
-export async function createPlan(token: string, topic: string, days: number) {
-  const res = await fetch(`${API_BASE}/plan`, {
+export async function register(email: string, password: string, name: string) {
+  const base = await ensureBaseUrl()
+  const res = await fetch(`${base}/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password, name })
+  })
+  if (!res.ok) throw new Error('Registration failed')
+  return res.json()
+}
+
+export async function getProfile(token: string) {
+  const base = await ensureBaseUrl()
+  const res = await fetch(`${base}/auth/me`, {
+    headers: { 'Authorization': `Bearer ${token}` }
+  })
+  if (!res.ok) throw new Error('Failed to fetch profile')
+  return res.json()
+}
+
+export async function createPlan(token: string, topic: string, days: number, skillLevel: string = 'Intermediate') {
+  const base = await ensureBaseUrl()
+  const res = await fetch(`${base}/plan`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${token}`
     },
-    body: JSON.stringify({ topic, days })
+    body: JSON.stringify({ topic, days, skillLevel })
   })
   if (!res.ok) throw new Error(`Create plan failed: ${res.status}`)
   return res.json()
 }
 
-export async function getPlan(token: string, planId: number) {
-  const res = await fetch(`${API_BASE}/plan/${planId}`, {
+export async function getPlans(token: string) {
+  const base = await ensureBaseUrl()
+  const res = await fetch(`${base}/plan`, {
     headers: { 'Authorization': `Bearer ${token}` }
   })
-  if (!res.ok) throw new Error(`Get plan failed: ${res.status}`)
+  if (!res.ok) throw new Error('Failed to list plans')
+  return res.json()
+}
+
+export async function getPlan(token: string, planId: number) {
+  const base = await ensureBaseUrl()
+  const res = await fetch(`${base}/plan/${planId}`, {
+    headers: { 'Authorization': `Bearer ${token}` }
+  })
+  if (!res.ok) throw new Error('Failed to get plan')
+  return res.json()
+}
+
+export async function deletePlan(token: string, planId: number) {
+  const base = await ensureBaseUrl()
+  const res = await fetch(`${base}/plan/${planId}`, {
+    method: 'DELETE',
+    headers: { 'Authorization': `Bearer ${token}` }
+  })
+  if (!res.ok) throw new Error('Failed to delete plan')
   return res.json()
 }
 
 export async function getDayContent(token: string, planId: number, dayNumber: number) {
-  const res = await fetch(`${API_BASE}/plan/${planId}/day/${dayNumber}`, {
+  const base = await ensureBaseUrl()
+  const res = await fetch(`${base}/plan/${planId}/day/${dayNumber}`, {
     headers: { 'Authorization': `Bearer ${token}` }
   })
-  if (!res.ok) throw new Error(`Get day content failed: ${res.status}`)
+  if (!res.ok) throw new Error('Failed to get day content')
   return res.json()
 }
 
 export async function sendFeedback(token: string, planId: number, dayNumber: number, struggled: boolean) {
-  const res = await fetch(`${API_BASE}/plan/${planId}/feedback`, {
+  const base = await ensureBaseUrl()
+  const res = await fetch(`${base}/plan/${planId}/feedback`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -58,6 +96,66 @@ export async function sendFeedback(token: string, planId: number, dayNumber: num
     },
     body: JSON.stringify({ dayNumber, struggled })
   })
-  if (!res.ok) throw new Error(`Feedback failed: ${res.status}`)
+  if (!res.ok) throw new Error('Failed to send feedback')
+  return res.json()
+}
+
+export async function aiTutorChat(token: string, message: string) {
+  const base = await ensureBaseUrl()
+  const res = await fetch(`${base}/ai-tutor`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`
+    },
+    body: JSON.stringify({ message })
+  })
+  if (!res.ok) throw new Error('Tutor communication failed')
+  return res.json()
+}
+export async function getLearnerModel(token: string) {
+  const base = await ensureBaseUrl()
+  const res = await fetch(`${base}/plan/model`, {
+    headers: { 'Authorization': `Bearer ${token}` }
+  })
+  if (!res.ok) throw new Error('Failed to get learner model')
+  return res.json()
+}
+
+export async function completeDay(token: string, planId: number, dayNumber: number, quizScore: number) {
+  const base = await ensureBaseUrl()
+  const res = await fetch(`${base}/plan/${planId}/complete-day`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`
+    },
+    body: JSON.stringify({ dayNumber, quizScore })
+  })
+  if (!res.ok) throw new Error('Failed to complete day')
+  return res.json()
+}
+
+export async function generatePlanAssessment(token: string, planId: number) {
+  const base = await ensureBaseUrl()
+  const res = await fetch(`${base}/plan/${planId}/assessment/generate`, {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${token}` }
+  })
+  if (!res.ok) throw new Error('Failed to generate assessment')
+  return res.json()
+}
+
+export async function submitAssessment(token: string, assessmentId: number, answers: { questionIndex: number, answer: string }[]) {
+  const base = await ensureBaseUrl()
+  const res = await fetch(`${base}/plan/assessment/${assessmentId}/submit`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`
+    },
+    body: JSON.stringify({ answers })
+  })
+  if (!res.ok) throw new Error('Failed to submit assessment')
   return res.json()
 }

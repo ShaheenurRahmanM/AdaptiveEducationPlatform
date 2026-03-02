@@ -7,6 +7,7 @@ Your multi-agent AI-powered education platform is ready. Both the backend and fr
 ## What's Running
 
 ✅ **Backend Server** — http://localhost:4000
+
 - Express + TypeScript
 - Prisma + SQLite database
 - Groq API integration (with fallback)
@@ -14,6 +15,7 @@ Your multi-agent AI-powered education platform is ready. Both the backend and fr
 - Full adaptive scheduling
 
 ✅ **Frontend Client** — http://localhost:5173
+
 - React + Vite + TypeScript
 - Multi-page SPA with routing
 - Real-time API communication
@@ -47,6 +49,7 @@ Your multi-agent AI-powered education platform is ready. Both the backend and fr
 ## Current Test Data
 
 Created during demo:
+
 - **User**: test@test.com / testpass
 - **Plan 1**: Python Basics, 3 days
   - Day 1: Introduction and Basics
@@ -56,13 +59,16 @@ Created during demo:
 ## Key Features Implemented
 
 ### 1. Multi-Agent Architecture
+
 - **Groq API Integration**: Uses Groq's free LLM API for intelligent content generation
 - **Planner Agent**: Breaks down topics into day-by-day learning objectives
 - **Content Generator**: Creates rich, structured learning material
 - **Adaptive Scheduler**: Dynamically adjusts schedule based on user feedback
 
 ### 2. Learning Content
+
 Each day includes:
+
 - ✓ Theoretical explanations
 - ✓ 5 Multiple choice questions with answers
 - ✓ 3 Practice problems
@@ -70,17 +76,20 @@ Each day includes:
 - ✓ Links to LeetCode/GeeksforGeeks resources
 
 ### 3. Adaptive Learning
+
 - User provides feedback: "I learned well" or "I struggled"
 - System adds extra practice days for struggling topics
 - Schedule automatically shrinks if user progresses faster
 
 ### 4. User Authentication
+
 - Email/password registration
 - Secure JWT tokens (30-day expiry)
 - Bcrypt password hashing
 - localStorage-based token persistence
 
 ### 5. Data Persistence
+
 - SQLite database (dev.db)
 - 3 main tables: Users, Plans, DayContent
 - Auto-caching of generated content
@@ -115,6 +124,7 @@ Each day includes:
 ## Code Highlights
 
 ### Groq Agent (Universal Interface)
+
 ```typescript
 // callGroq() handles:
 // - Authentication with Groq API
@@ -124,6 +134,7 @@ Each day includes:
 ```
 
 ### Adaptive Scheduler
+
 ```typescript
 // POST /api/plan/:planId/feedback
 // - Checks if user struggled on a topic
@@ -132,6 +143,7 @@ Each day includes:
 ```
 
 ### Frontend State Management
+
 ```typescript
 // App.tsx manages:
 // - Current page (auth, create, plan, day)
@@ -143,6 +155,7 @@ Each day includes:
 ## Testing the System
 
 ### Test 1: Create Another Plan
+
 ```bash
 curl -X POST http://localhost:4000/api/plan \
   -H "Content-Type: application/json" \
@@ -151,6 +164,7 @@ curl -X POST http://localhost:4000/api/plan \
 ```
 
 ### Test 2: Simulate User Learning
+
 1. Visit http://localhost:5173
 2. Login with test@test.com / testpass
 3. Select Plan 1, Day 1
@@ -159,6 +173,7 @@ curl -X POST http://localhost:4000/api/plan \
 6. Click "I struggled" → adds extra practice day
 
 ### Test 3: Create New User
+
 1. Click "Register" on login page
 2. Enter email, name, password
 3. System creates new account
@@ -244,17 +259,20 @@ d:/Shaheenur Rahman/Projects/AI Edu/
 ## Support & Debugging
 
 ### Check Backend Health
+
 ```bash
 curl http://localhost:4000/api/auth/login
 # Should return 401 (no credentials) - which is good!
 ```
 
 ### Check Frontend Connection
+
 - Open browser DevTools > Network tab
 - Register/login
 - Check API calls are reaching :4000
 
 ### View Database
+
 ```bash
 cd server
 npx prisma studio
@@ -262,6 +280,7 @@ npx prisma studio
 ```
 
 ### Tail Server Logs
+
 ```bash
 cd server
 npm run dev
@@ -287,6 +306,7 @@ npm run dev
 ## Credits
 
 Built with:
+
 - **Groq** - Free, fast LLM API
 - **Express** - Web framework
 - **Prisma** - ORM

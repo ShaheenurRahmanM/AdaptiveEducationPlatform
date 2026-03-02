@@ -1,88 +1,230 @@
 import React, { useState, useEffect } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { Bell, User, Layout, BookOpen, MessageCircle, LogOut, ChevronRight, X } from 'lucide-react'
+import LandingPage from './LandingPage'
 import AuthPage from './AuthPage'
+import Dashboard from './Dashboard'
 import CreatePlanPage from './CreatePlanPage'
 import PlanViewPage from './PlanViewPage'
 import DayContentPage from './DayContentPage'
+import AITutorPage from './AITutorPage'
+import ProfilePage from './ProfilePage'
+import AssessmentView from './AssessmentView'
 
-type Page = 'auth' | 'create' | 'plan' | 'day'
+type Page = 'landing' | 'auth' | 'dashboard' | 'create' | 'view' | 'day' | 'ai-tutor' | 'profile' | 'assessment'
+
+interface Toast {
+  id: string
+  message: string
+  type: 'success' | 'error' | 'info'
+}
 
 export default function App() {
-  const [page, setPage] = useState<Page>('auth')
-  const [token, setToken] = useState('')
-  const [planId, setPlanId] = useState<number | null>(null)
-  const [dayNumber, setDayNumber] = useState(1)
+  const [page, setPage] = useState<Page>('landing')
+  const [token, setToken] = useState<string | null>(localStorage.getItem('token'))
+  const [userEmail, setUserEmail] = useState<string | null>(localStorage.getItem('email'))
+  const [userName, setUserName] = useState<string | null>(localStorage.getItem('name'))
+  const [currentPlanId, setCurrentPlanId] = useState<number | null>(null)
+  const [currentDayNumber, setCurrentDayNumber] = useState(1)
   const [totalDays, setTotalDays] = useState(7)
+  const [toasts, setToasts] = useState<Toast[]>([])
+
+  // Toast System
+  const addToast = (message: string, type: 'success' | 'error' | 'info' = 'success') => {
+    const id = Date.now().toString()
+    setToasts(prev => [...prev, { id, message, type }])
+    setTimeout(() => {
+      setToasts(prev => prev.filter(t => t.id !== id))
+    }, 4000)
+  }
 
   useEffect(() => {
-    const saved = localStorage.getItem('token')
-    if (saved) {
-      setToken(saved)
-      setPage('create')
+    const storedPage = localStorage.getItem('lastPage') as Page
+    if (token) {
+      if (storedPage && storedPage !== 'auth' && storedPage !== 'landing') {
+        setPage(storedPage)
+      } else {
+        setPage('dashboard')
+      }
+    } else {
+      setPage('landing')
     }
-  }, [])
+  }, [token])
 
-  const handleLogin = (t: string) => {
+  useEffect(() => {
+    localStorage.setItem('lastPage', page)
+  }, [page])
+
+  const handleLogin = (t: string, email: string, name?: string) => {
     setToken(t)
-    setPage('create')
-  }
-
-  const handlePlanCreated = (pid: number) => {
-    setPlanId(pid)
-    setPage('plan')
-  }
-
-  const handleDaySelect = (day: number) => {
-    setDayNumber(day)
-    setPage('day')
-  }
-
-  const handleNext = () => {
-    if (dayNumber < totalDays) {
-      setDayNumber(dayNumber + 1)
-    } else {
-      setPage('plan')
-    }
-  }
-
-  const handleBack = () => {
-    if (dayNumber > 1) {
-      setDayNumber(dayNumber - 1)
-    } else {
-      setPage('plan')
-    }
+    setUserEmail(email)
+    setUserName(name || '')
+    localStorage.setItem('token', t)
+    localStorage.setItem('email', email)
+    if (name) localStorage.setItem('name', name)
+    setPage('dashboard')
+    addToast(`Welcome back, ${name || 'Explorer'}!`)
   }
 
   const handleLogout = () => {
-    localStorage.removeItem('token')
-    setToken('')
-    setPage('auth')
+    setToken(null)
+    setUserEmail(null)
+    localStorage.clear()
+    setPage('landing')
+    addToast("Signed out successfully", "info")
   }
 
+  const navigateToDay = (dayNum: number, total: number) => {
+    setCurrentDayNumber(dayNum)
+    setTotalDays(total)
+    setPage('day')
+  }
+
+  // Sidebar / Nav items
+  const navItems = [
+    { id: 'dashboard', label: 'Dashboard', icon: <Layout size={20} />, page: 'dashboard' as Page },
+    { id: 'tutor', label: 'AI Tutor', icon: <MessageCircle size={20} />, page: 'ai-tutor' as Page },
+    { id: 'profile', label: 'Profile', icon: <User size={20} />, page: 'profile' as Page }
+  ]
+
   return (
-    <div>
-      {token && (
-        <div style={{ padding: '10px 20px', backgroundColor: '#333', color: 'white', display: 'flex', justifyContent: 'space-between' }}>
-          <span>AI Edu</span>
-          <button onClick={handleLogout} style={{ backgroundColor: '#f44336', color: 'white', border: 'none', padding: '6px 12px', cursor: 'pointer' }}>
-            Logout
-          </button>
-        </div>
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+
+      {/* Toast Overlay */}
+      <div style={{ position: 'fixed', top: '24px', right: '24px', zIndex: 9999, display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <AnimatePresence>
+          {toasts.map(toast => (
+            <motion.div
+              key={toast.id}
+              initial={{ opacity: 0, x: 50, scale: 0.9 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              exit={{ opacity: 0, x: 20, scale: 0.9 }}
+              style={{
+                background: toast.type === 'error' ? '#ef4444' : '#023047',
+                color: 'white',
+                padding: '16px 24px',
+                borderRadius: '16px',
+                boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '12px',
+                minWidth: '280px'
+              }}
+            >
+              <div style={{ flex: 1, fontWeight: 600, fontSize: '14px' }}>{toast.message}</div>
+              <button
+                onClick={() => setToasts(prev => prev.filter(t => t.id !== toast.id))}
+                style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.6)', cursor: 'pointer' }}
+              >
+                <X size={16} />
+              </button>
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      </div>
+
+      {page !== 'landing' && page !== 'auth' && (
+        <nav style={{ background: 'white', borderBottom: '1px solid #edf2f7', padding: '0 40px', height: '72px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, zIndex: 1000 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '40px' }}>
+            <div
+              style={{ fontSize: '22px', fontWeight: 900, color: '#023047', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '10px' }}
+              onClick={() => setPage('dashboard')}
+            >
+              <div style={{ background: '#219EBC', width: '32px', height: '32px', borderRadius: '10px' }} />
+              Elevare
+            </div>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              {navItems.map(item => (
+                <button
+                  key={item.id}
+                  onClick={() => setPage(item.page)}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 16px', borderRadius: '12px',
+                    background: page === item.page ? '#f1f5f9' : 'transparent',
+                    color: page === item.page ? '#023047' : '#64748b',
+                    border: 'none', fontWeight: 600, cursor: 'pointer', transition: 'all 0.2s'
+                  }}
+                >
+                  {item.icon} {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
+            <div style={{ width: '40px', height: '40px', background: '#f8fafc', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', border: '1px solid #edf2f7', cursor: 'pointer' }}>
+              <Bell size={20} />
+            </div>
+            <div
+              onClick={() => setPage('profile')}
+              style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '6px 6px 6px 16px', background: '#f8fafc', borderRadius: '100px', cursor: 'pointer', border: '1px solid #edf2f7' }}
+            >
+              <span style={{ fontSize: '14px', fontWeight: 700, color: '#023047' }}>{userName || 'User'}</span>
+              <div style={{ width: '32px', height: '32px', background: '#219EBC', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white' }}>
+                <User size={18} />
+              </div>
+            </div>
+          </div>
+        </nav>
       )}
-      {page === 'auth' && <AuthPage onLogin={handleLogin} />}
-      {page === 'create' && <CreatePlanPage token={token} onPlanCreated={handlePlanCreated} />}
-      {page === 'plan' && planId && (
-        <PlanViewPage token={token} planId={planId} onDaySelect={handleDaySelect} />
-      )}
-      {page === 'day' && planId && (
-        <DayContentPage
-          token={token}
-          planId={planId}
-          dayNumber={dayNumber}
-          totalDays={totalDays}
-          onNext={handleNext}
-          onBack={handleBack}
-        />
-      )}
+
+      <main style={{ flex: 1 }}>
+        {page === 'landing' && <LandingPage onGetStarted={() => setPage('auth')} />}
+        {page === 'auth' && <AuthPage onLogin={handleLogin} />}
+        {page === 'dashboard' && token && (
+          <Dashboard
+            token={token}
+            userName={userName || 'Explorer'}
+            onViewPlan={(pid) => { setCurrentPlanId(pid); setPage('view'); }}
+            onCreatePlan={() => setPage('create')}
+          />
+        )}
+        {page === 'create' && token && (
+          <CreatePlanPage
+            token={token}
+            onPlanCreated={(id) => { setCurrentPlanId(id); setPage('view'); addToast("Curriculum generated successfully!"); }}
+          />
+        )}
+        {page === 'view' && token && currentPlanId && (
+          <PlanViewPage
+            token={token}
+            planId={currentPlanId}
+            onDaySelect={navigateToDay}
+            onStartAssessment={() => setPage('assessment')}
+          />
+        )}
+        {page === 'assessment' && token && currentPlanId && (
+          <AssessmentView
+            token={token}
+            planId={currentPlanId}
+            onComplete={() => setPage('dashboard')}
+            onClose={() => setPage('view')}
+          />
+        )}
+        {page === 'day' && token && currentPlanId && (
+          <DayContentPage
+            token={token}
+            planId={currentPlanId}
+            dayNumber={currentDayNumber}
+            totalDays={totalDays}
+            onNext={() => {
+              if (currentDayNumber < totalDays) {
+                setCurrentDayNumber(currentDayNumber + 1);
+              } else {
+                setPage('view');
+              }
+            }}
+            onBack={() => setPage('view')}
+          />
+        )}
+        {page === 'ai-tutor' && token && <AITutorPage token={token} />}
+        {page === 'profile' && token && <ProfilePage token={token} onLogout={handleLogout} />}
+      </main>
+
+      <style>{`
+        .btn-primary { background: #023047; color: white; border: none; padding: 12px 24px; borderRadius: 12px; fontWeight: 700; cursor: pointer; transition: all 0.2s; }
+        .btn-primary:hover { background: #054a6d; transform: translateY(-1px); }
+        .btn-secondary { background: white; color: #64748b; border: 1px solid #e2e8f0; padding: 12px 24px; borderRadius: 12px; fontWeight: 700; cursor: pointer; }
+      `}</style>
     </div>
   )
 }

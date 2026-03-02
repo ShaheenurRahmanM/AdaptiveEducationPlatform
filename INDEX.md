@@ -1,13 +1,16 @@
 # 📚 Documentation Index
 
 ## Getting Started
+
 - **[QUICKSTART.md](QUICKSTART.md)** ⚡ - Get up and running in 2 minutes
 - **[README.md](README.md)** 📖 - Main project overview and features
 
 ## Configuration & Setup
+
 - **[SETUP.md](SETUP.md)** 🔧 - Detailed environment setup guide
 
 ## Architecture & Development
+
 - **[SUMMARY.md](SUMMARY.md)** 🏗️ - Project architecture and implementation details
 - **[API.md](API.md)** 🌐 - Complete API endpoints documentation
 
@@ -92,60 +95,72 @@ AI Edu/
 ### Backend Files
 
 **`server/src/agents/groqAgent.ts`**
+
 - Wraps Groq API calls
 - Handles authentication & errors
 - Includes mock fallback
 - Tries multiple models if one is decommissioned
 
 **`server/src/agents/planner.ts`**
+
 - Generates learning roadmaps
 - Parses Groq response into day-by-day plan
 
 **`server/src/agents/contentGenerator.ts`**
+
 - Creates daily content (theory, MCQs, practice)
 - Calls Groq API with detailed prompt
 - Parses JSON response
 
 **`server/src/routes/auth.ts`**
+
 - User registration & login
 - Password hashing with bcrypt
 - JWT token generation
 
 **`server/src/routes/plans.ts`**
+
 - Create & retrieve plans
 - Generate daily content on-demand
 - Process user feedback
 - Adaptive scheduling logic
 
 **`server/prisma/schema.prisma`**
+
 - Defines User, Plan, DayContent models
 - Relationships and constraints
 
 ### Frontend Files
 
 **`client/src/api.ts`**
+
 - HTTP client functions
 - API endpoint wrappers
 - All functions with error handling
 
 **`client/src/App.tsx`**
+
 - Main router component
 - Page state management
 - User authentication state
 
 **`client/src/AuthPage.tsx`**
+
 - Login & register form
 - Email/password input
 
 **`client/src/CreatePlanPage.tsx`**
+
 - Topic & days input
 - Plan creation logic
 
 **`client/src/PlanViewPage.tsx`**
+
 - Displays all days in grid
 - Click any day to view
 
 **`client/src/DayContentPage.tsx`**
+
 - Shows theory, MCQs, practice
 - Feedback buttons
 - Navigation between days
@@ -155,6 +170,7 @@ AI Edu/
 ## Running the Project
 
 ### Start Backend
+
 ```bash
 cd server
 npm run dev
@@ -162,6 +178,7 @@ npm run dev
 ```
 
 ### Start Frontend
+
 ```bash
 cd client
 npm run dev
@@ -169,6 +186,7 @@ npm run dev
 ```
 
 ### Access the Application
+
 Open http://localhost:5173 in your browser
 
 ---
@@ -176,6 +194,7 @@ Open http://localhost:5173 in your browser
 ## Technology Stack
 
 **Backend**
+
 - Express.js - Web framework
 - TypeScript - Type safety
 - Prisma - ORM
@@ -185,6 +204,7 @@ Open http://localhost:5173 in your browser
 - bcryptjs - Password hashing
 
 **Frontend**
+
 - React 18 - UI framework
 - Vite - Build tool
 - TypeScript - Type safety
@@ -210,21 +230,26 @@ Open http://localhost:5173 in your browser
 ## Support & Resources
 
 **Groq** - https://groq.com
+
 - API Documentation: https://console.groq.com/docs
 - Available Models: https://console.groq.com/docs/models
 - Free Tier: 10,000 requests/day
 
 **Express** - https://expressjs.com
+
 - Documentation: https://expressjs.com/
 
 **Prisma** - https://www.prisma.io
+
 - Documentation: https://www.prisma.io/docs/
 - Studio: `npx prisma studio`
 
 **React** - https://react.dev
+
 - Documentation: https://react.dev/learn
 
 **Vite** - https://vitejs.dev
+
 - Documentation: https://vitejs.dev/guide/
 
 ---
@@ -232,6 +257,7 @@ Open http://localhost:5173 in your browser
 ## Version History
 
 Commits made during development:
+
 1. Initial scaffold (backend + Prisma)
 2. React frontend + API integration
 3. Documentation (README, SETUP, SUMMARY)

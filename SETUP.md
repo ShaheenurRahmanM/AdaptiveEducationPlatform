@@ -9,12 +9,14 @@
 5. Copy it to your `.env` file under `GROQ_API_KEY`
 
 The free tier includes:
+
 - Up to 10,000 requests per day
 - Several high-quality models to choose from
 
 ## Environment Setup
 
 ### Windows
+
 ```batch
 cd server
 copy .env.example .env
@@ -26,6 +28,7 @@ npm run dev
 ```
 
 ### macOS/Linux
+
 ```bash
 cd server
 cp .env.example .env
@@ -39,26 +42,32 @@ npm run dev
 ## Running Both Services Simultaneously
 
 ### Option 1: Two Terminal Windows
+
 **Terminal 1 (Backend)**:
+
 ```bash
 cd server
 npm run dev
 ```
 
 **Terminal 2 (Frontend)**:
+
 ```bash
 cd client
 npm run dev
 ```
 
 ### Option 2: Using npm-run-all (recommended)
+
 From project root:
+
 ```bash
 npm install -g npm-run-all
 npm install npm-run-all --save-dev
 ```
 
 Then create a root `package.json`:
+
 ```json
 {
   "scripts": {
@@ -72,10 +81,12 @@ Run with: `npm run dev`
 ## Database
 
 SQLite database is automatically created and synced via Prisma:
+
 - Location: `server/dev.db`
 - Schema: `server/prisma/schema.prisma`
 
 To reset the database:
+
 ```bash
 cd server
 npx prisma migrate reset
@@ -84,11 +95,13 @@ npx prisma migrate reset
 ## Available Groq Models
 
 The system tries these models in order (some may be decommissioned):
+
 - `llama-3.2-90b-vision-preview`
 - `llama-3.2-11b-vision-preview`
 - `llama-3.1-8b-instant`
 
 To use a specific model, set in `.env`:
+
 ```
 GROQ_MODEL=llama-3.2-90b-vision-preview
 ```
@@ -98,29 +111,36 @@ Check available models at: https://console.groq.com/docs/models
 ## Troubleshooting
 
 ### "GROQ_API_KEY not set"
+
 - Copy `.env.example` to `.env`
 - Add your actual Groq API key
 - Restart the server
 
 ### Port 4000 already in use
+
 Change in `server/src/index.ts`:
+
 ```typescript
 const PORT = process.env.PORT || 4000;
 ```
 
 Or set environment variable:
+
 ```bash
 PORT=5000 npm run dev
 ```
 
 ### Port 5173 already in use (Vite)
+
 Vite will auto-increment to the next available port
 
 ### CORS errors from frontend
+
 - Ensure backend is running on http://localhost:4000
 - Frontend API calls target: `http://localhost:4000/api`
 
 ### Prisma migration errors
+
 ```bash
 cd server
 npx prisma db push --force-reset
@@ -128,6 +148,7 @@ npx prisma generate
 ```
 
 ### Frontend can't reach backend
+
 - Check backend is running: `curl http://localhost:4000/api/auth/login`
 - Verify CORS is enabled in `server/src/index.ts`
 - Check browser console for network errors
@@ -135,6 +156,7 @@ npx prisma generate
 ## Testing Endpoints with curl
 
 ### Register User
+
 ```bash
 curl -X POST http://localhost:4000/api/auth/register \
   -H "Content-Type: application/json" \
@@ -142,6 +164,7 @@ curl -X POST http://localhost:4000/api/auth/register \
 ```
 
 ### Login
+
 ```bash
 curl -X POST http://localhost:4000/api/auth/login \
   -H "Content-Type: application/json" \
@@ -149,6 +172,7 @@ curl -X POST http://localhost:4000/api/auth/login \
 ```
 
 ### Create Plan (replace TOKEN with JWT from login)
+
 ```bash
 curl -X POST http://localhost:4000/api/plan \
   -H "Content-Type: application/json" \
@@ -157,12 +181,14 @@ curl -X POST http://localhost:4000/api/plan \
 ```
 
 ### Get Plan
+
 ```bash
 curl -H "Authorization: Bearer TOKEN" \
   http://localhost:4000/api/plan/1
 ```
 
 ### Get Day Content
+
 ```bash
 curl -H "Authorization: Bearer TOKEN" \
   http://localhost:4000/api/plan/1/day/1
@@ -171,6 +197,7 @@ curl -H "Authorization: Bearer TOKEN" \
 ## Production Deployment
 
 ### Using Vercel (Frontend)
+
 ```bash
 cd client
 npm run build
@@ -178,6 +205,7 @@ npm run build
 ```
 
 ### Using Railway/Fly.io (Backend)
+
 ```bash
 cd server
 npm run build
@@ -185,6 +213,7 @@ npm start
 ```
 
 Add environment variables on platform:
+
 - `GROQ_API_KEY`
 - `JWT_SECRET`
 - `DATABASE_URL` (use PostgreSQL for production)

@@ -1,12 +1,15 @@
 # API Documentation
 
 ## Base URL
+
 ```
 http://localhost:4000/api
 ```
 
 ## Authentication
+
 Most endpoints require a valid JWT token in the `Authorization` header:
+
 ```
 Authorization: Bearer {token}
 ```
@@ -18,11 +21,13 @@ Tokens are obtained from the login endpoint and expire after 30 days.
 ## Authentication Endpoints
 
 ### Register User
+
 **POST** `/auth/register`
 
 Create a new user account.
 
 **Request Body:**
+
 ```json
 {
   "email": "user@example.com",
@@ -32,6 +37,7 @@ Create a new user account.
 ```
 
 **Response** (200):
+
 ```json
 {
   "id": 1,
@@ -40,16 +46,19 @@ Create a new user account.
 ```
 
 **Errors:**
+
 - 400: Missing email or password
 
 ---
 
 ### Login
+
 **POST** `/auth/login`
 
 Authenticate user and get JWT token.
 
 **Request Body:**
+
 ```json
 {
   "email": "user@example.com",
@@ -58,6 +67,7 @@ Authenticate user and get JWT token.
 ```
 
 **Response** (200):
+
 ```json
 {
   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
@@ -65,6 +75,7 @@ Authenticate user and get JWT token.
 ```
 
 **Errors:**
+
 - 401: Invalid email or password
 
 ---
@@ -72,16 +83,19 @@ Authenticate user and get JWT token.
 ## Plan Endpoints
 
 ### Create Learning Plan
+
 **POST** `/plan`
 
 Generate a personalized learning plan using the Planner Agent.
 
 **Headers:**
+
 ```
 Authorization: Bearer {token}
 ```
 
 **Request Body:**
+
 ```json
 {
   "topic": "React.js",
@@ -90,6 +104,7 @@ Authorization: Bearer {token}
 ```
 
 **Response** (200):
+
 ```json
 {
   "planId": 1
@@ -97,6 +112,7 @@ Authorization: Bearer {token}
 ```
 
 **Process:**
+
 1. Planner Agent generates roadmap for topic
 2. Creates DayContent entries for each day
 3. Content is generated on-demand when accessed
@@ -104,16 +120,19 @@ Authorization: Bearer {token}
 ---
 
 ### Get Plan Details
+
 **GET** `/plan/:planId`
 
 Fetch complete plan with all day entries.
 
 **Headers:**
+
 ```
 Authorization: Bearer {token}
 ```
 
 **Response** (200):
+
 ```json
 {
   "id": 1,
@@ -139,22 +158,26 @@ Authorization: Bearer {token}
 ```
 
 **Errors:**
+
 - 404: Plan not found
 - 401: Unauthorized
 
 ---
 
 ### Get Day Content
+
 **GET** `/plan/:planId/day/:dayNumber`
 
 Fetch or generate content for a specific day.
 
 **Headers:**
+
 ```
 Authorization: Bearer {token}
 ```
 
 **Response** (200):
+
 ```json
 {
   "id": 1,
@@ -170,6 +193,7 @@ Authorization: Bearer {token}
 ```
 
 **Process:**
+
 1. Check if content already cached in database
 2. If not cached: call Content Generator Agent
 3. Parse JSON response from Agent
@@ -177,6 +201,7 @@ Authorization: Bearer {token}
 5. Return formatted content
 
 **Content Agent Response:** (automatically parsed)
+
 ```json
 {
   "title": "Daily Title",
@@ -199,6 +224,7 @@ Authorization: Bearer {token}
 ```
 
 **Errors:**
+
 - 404: Day not found
 - 401: Unauthorized
 - 500: Groq API error (uses mock fallback)
@@ -206,16 +232,19 @@ Authorization: Bearer {token}
 ---
 
 ### Submit Learning Feedback
+
 **POST** `/plan/:planId/feedback`
 
 Provide feedback on daily content (triggers adaptive scheduling).
 
 **Headers:**
+
 ```
 Authorization: Bearer {token}
 ```
 
 **Request Body:**
+
 ```json
 {
   "dayNumber": 1,
@@ -224,6 +253,7 @@ Authorization: Bearer {token}
 ```
 
 **Response** (200):
+
 ```json
 {
   "ok": true
@@ -231,6 +261,7 @@ Authorization: Bearer {token}
 ```
 
 Or if struggled (new practice day added):
+
 ```json
 {
   "created": {
@@ -247,6 +278,7 @@ Or if struggled (new practice day added):
 ```
 
 **Adaptive Logic:**
+
 - `struggled: false` → Move to next day
 - `struggled: true` → Insert extra practice day
   - New DayContent entry added
@@ -259,6 +291,7 @@ Or if struggled (new practice day added):
 ## Data Models
 
 ### User
+
 ```typescript
 {
   id: number              // Primary key, auto-increment
@@ -271,6 +304,7 @@ Or if struggled (new practice day added):
 ```
 
 ### Plan
+
 ```typescript
 {
   id: number              // Primary key, auto-increment
@@ -283,6 +317,7 @@ Or if struggled (new practice day added):
 ```
 
 ### DayContent
+
 ```typescript
 {
   id: number              // Primary key
@@ -311,19 +346,20 @@ All error responses follow this format:
 
 ### Common Status Codes
 
-| Code | Meaning | Example |
-|------|---------|---------|
-| 200 | Success | Plan created, content fetched |
-| 400 | Bad Request | Missing required fields |
-| 401 | Unauthorized | Invalid/expired token |
-| 404 | Not Found | Plan or day doesn't exist |
-| 500 | Server Error | Groq API failure (fallback used) |
+| Code | Meaning      | Example                          |
+| ---- | ------------ | -------------------------------- |
+| 200  | Success      | Plan created, content fetched    |
+| 400  | Bad Request  | Missing required fields          |
+| 401  | Unauthorized | Invalid/expired token            |
+| 404  | Not Found    | Plan or day doesn't exist        |
+| 500  | Server Error | Groq API failure (fallback used) |
 
 ---
 
 ## Rate Limiting
 
 Currently no rate limiting implemented. Production deployment should add:
+
 - Per-user: 10 API calls/second
 - Per-IP: 100 API calls/minute
 - Daily limit: Aligned with Groq (10,000 reqs/day)
@@ -333,6 +369,7 @@ Currently no rate limiting implemented. Production deployment should add:
 ## Testing with curl
 
 ### 1. Register
+
 ```bash
 curl -X POST http://localhost:4000/api/auth/register \
   -H "Content-Type: application/json" \
@@ -344,6 +381,7 @@ curl -X POST http://localhost:4000/api/auth/register \
 ```
 
 ### 2. Login
+
 ```bash
 curl -X POST http://localhost:4000/api/auth/login \
   -H "Content-Type: application/json" \
@@ -355,6 +393,7 @@ curl -X POST http://localhost:4000/api/auth/login \
 ```
 
 ### 3. Create Plan
+
 ```bash
 curl -X POST http://localhost:4000/api/plan \
   -H "Content-Type: application/json" \
@@ -367,18 +406,21 @@ curl -X POST http://localhost:4000/api/plan \
 ```
 
 ### 4. Get Plan
+
 ```bash
 curl -H "Authorization: Bearer YOUR_TOKEN_HERE" \
   http://localhost:4000/api/plan/1
 ```
 
 ### 5. Get Day Content
+
 ```bash
 curl -H "Authorization: Bearer YOUR_TOKEN_HERE" \
   http://localhost:4000/api/plan/1/day/1
 ```
 
 ### 6. Submit Feedback (learned well)
+
 ```bash
 curl -X POST http://localhost:4000/api/plan/1/feedback \
   -H "Content-Type: application/json" \
@@ -390,6 +432,7 @@ curl -X POST http://localhost:4000/api/plan/1/feedback \
 ```
 
 ### 7. Submit Feedback (struggled)
+
 ```bash
 curl -X POST http://localhost:4000/api/plan/1/feedback \
   -H "Content-Type: application/json" \
@@ -408,6 +451,7 @@ curl -X POST http://localhost:4000/api/plan/1/feedback \
 ### How Agents Are Called
 
 1. **Planner Agent** (roadmap generation)
+
    ```
    Prompt: "Create a 5-day learning roadmap for React.js"
    Model: llama-3.2-90b-vision-preview (or first available)
@@ -415,6 +459,7 @@ curl -X POST http://localhost:4000/api/plan/1/feedback \
    ```
 
 2. **Content Generator** (daily content)
+
    ```
    Prompt: "Create content for day 1 including theory, MCQs, practice problems, and links"
    Model: Same as above
@@ -428,6 +473,7 @@ curl -X POST http://localhost:4000/api/plan/1/feedback \
    ```
 
 ### Groq API Details
+
 - **Endpoint**: `https://api.groq.com/openai/v1/chat/completions`
 - **Free Tier**: 10,000 requests/day
 - **Rate Limit**: 30-90 req/min per model
@@ -440,19 +486,19 @@ curl -X POST http://localhost:4000/api/plan/1/feedback \
 The frontend (`client/src/api.ts`) provides a typed client:
 
 ```typescript
-import { 
-  register, 
-  login, 
-  createPlan, 
-  getPlan, 
-  getDayContent, 
-  sendFeedback 
-} from './api'
+import {
+  register,
+  login,
+  createPlan,
+  getPlan,
+  getDayContent,
+  sendFeedback,
+} from "./api";
 
 // Usage
-const token = await login(email, password)
-const { planId } = await createPlan(token, 'React', 5)
-const content = await getDayContent(token, planId, 1)
+const token = await login(email, password);
+const { planId } = await createPlan(token, "React", 5);
+const content = await getDayContent(token, planId, 1);
 ```
 
 ---
@@ -462,6 +508,7 @@ const content = await getDayContent(token, planId, 1)
 For production deployment:
 
 1. **Environment Variables**
+
    ```
    GROQ_API_KEY=your_key
    JWT_SECRET=make_it_very_secure
@@ -471,6 +518,7 @@ For production deployment:
    ```
 
 2. **Build & Run**
+
    ```bash
    npm run build
    npm start

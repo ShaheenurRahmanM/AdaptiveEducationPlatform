@@ -1,58 +1,98 @@
 import fetch from 'node-fetch';
 
 const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
+const OPENAI_API_URL = 'https://api.openai.com/v1/chat/completions';
 
-// Try multiple models in case some are decommissioned
-const AVAILABLE_MODELS = ['llama-3.2-90b-vision-preview', 'llama-3.2-11b-vision-preview', 'llama-3.1-8b-instant'];
+// Current reliable Groq models (verified Feb 2026)
+const AVAILABLE_MODELS = ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'llama3-8b-8192', 'gemma2-9b-it'];
 
+/**
+ * callGroq: Try Groq models in sequence; fall back to OpenAI then mock.
+ */
 export async function callGroq(prompt: string) {
-  const key = process.env.GROQ_API_KEY;
-  if (!key) throw new Error('GROQ_API_KEY not set');
+  const groqKey = process.env.GROQ_API_KEY;
+  const openaiKey = process.env.OPENAI_API_KEY;
 
-  // Use provided model or fallback to first available
-  const model = process.env.GROQ_MODEL || AVAILABLE_MODELS[0];
-
-  try {
-    const res = await fetch(GROQ_API_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${key}`,
-      },
-      body: JSON.stringify({
-        model,
-        messages: [{ role: 'user', content: prompt }],
-        max_tokens: 1000,
-        temperature: 0.7,
-      }),
-    });
-
-    if (!res.ok) {
-      const txt = await res.text();
-      console.error(`Groq error with model ${model}: ${res.status}`, txt);
-      throw new Error(`Groq error: ${res.status}`);
+  if (groqKey) {
+    console.log('[Groq] Key found, trying models in sequence...');
+    // Try each model in the list until one works
+    for (const model of AVAILABLE_MODELS) {
+      try {
+        console.log(`[Groq] Trying model: ${model}`);
+        const res = await fetch(GROQ_API_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${groqKey}`,
+          },
+          body: JSON.stringify({ model, messages: [{ role: 'user', content: prompt }], max_tokens: 4000, temperature: 0.7 }),
+        });
+        if (!res.ok) {
+          const txt = await res.text();
+          console.warn(`[Groq] ${model} returned ${res.status}, trying next...`);
+          continue; // try next model
+        }
+        const body = await res.json();
+        const content = body?.choices?.[0]?.message?.content;
+        console.log(`[Groq] ${model} success! Response length: ${content?.length}`);
+        return content || JSON.stringify(body);
+      } catch (err: any) {
+        console.warn(`[Groq] ${model} failed: ${err?.message}, trying next...`);
+        continue; // try next model
+      }
     }
-
-    const body = await res.json();
-    return body?.choices?.[0]?.message?.content || JSON.stringify(body);
-  } catch (err) {
-    console.error('Groq API call failed:', err);
-    // Return mock response for demo
-    return getMockResponse(prompt);
+    console.warn('[Groq] All models failed, falling back to OpenAI or mock');
   }
+
+  if (openaiKey) {
+    console.log('[OpenAI] Trying OpenAI...');
+    try {
+      const model = process.env.OPENAI_MODEL || 'gpt-3.5-turbo';
+      const res = await fetch(OPENAI_API_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${openaiKey}`,
+        },
+        body: JSON.stringify({
+          model,
+          messages: [{ role: 'user', content: prompt }],
+          max_tokens: 1000,
+          temperature: 0.7,
+        }),
+      });
+      if (!res.ok) {
+        const txt = await res.text();
+        console.error(`[OpenAI] HTTP ${res.status}:`, txt.substring(0, 200));
+        throw new Error(`OpenAI error: ${res.status}`);
+      }
+      const body = await res.json();
+      const content = body?.choices?.[0]?.message?.content;
+      console.log('[OpenAI] Success! Response length:', content?.length);
+      return content || JSON.stringify(body);
+    } catch (err: any) {
+      console.error('[OpenAI] API call failed:', err?.message);
+    }
+  }
+
+  const noKeyMsg = 'No GROQ_API_KEY or OPENAI_API_KEY provided.';
+  console.warn(noKeyMsg);
+  // In production we should fail loudly so deployments don't accidentally
+  // serve mock content. In development return a mock to keep the dev flow.
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error(`${noKeyMsg} Set OPENAI_API_KEY or GROQ_API_KEY to enable real content generation.`);
+  }
+  return getMockResponse(prompt);
 }
 
 function getMockResponse(prompt: string): string {
-  // Generate realistic mock responses for demo
   if (prompt.includes('roadmap') || prompt.includes('learning')) {
-    return `Day 1: Introduction and Basics
-Day 2: Core Concepts
-Day 3: Practice and Application`;
+    return `Day 1: Introduction and Basics\nDay 2: Core Concepts\nDay 3: Practice and Application`;
   }
   if (prompt.includes('theory') || prompt.includes('content')) {
     return JSON.stringify({
       title: 'Daily Content',
-      theory: 'This is the theoretical content for this day. In production, this would be generated by Groq.',
+      theory: 'This is the theoretical content for this day. In production, this would be generated by Groq/OpenAI.',
       mcq: [
         { q: 'What is X?', options: ['A', 'B', 'C', 'D'], answer: 'A' },
         { q: 'How does Y work?', options: ['A', 'B', 'C', 'D'], answer: 'B' }
@@ -61,7 +101,7 @@ Day 3: Practice and Application`;
         { problem: 'Implement X', difficulty: 'medium' },
         { problem: 'Solve problem Y', difficulty: 'hard' }
       ],
-      links: 'YouTube: https://youtube.com/results?search_query=topic LeetCode: https://leetcode.com'
+      links: 'YouTube: https://youtube.com/results?search_query=topic\nLeetCode: https://leetcode.com'
     });
   }
   return 'Generated content for your learning path';

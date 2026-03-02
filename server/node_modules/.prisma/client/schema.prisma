@@ -8,22 +8,24 @@ datasource db {
 }
 
 model User {
-  id        Int      @id @default(autoincrement())
-  email     String   @unique
-  password  String
-  name      String?
-  plans     Plan[]
-  createdAt DateTime @default(now())
+  id           Int           @id @default(autoincrement())
+  email        String        @unique
+  password     String
+  name         String?
+  plans        Plan[]
+  learnerModel LearnerModel?
+  createdAt    DateTime      @default(now())
 }
 
 model Plan {
-  id          Int         @id @default(autoincrement())
-  user        User        @relation(fields: [userId], references: [id])
+  id          Int          @id @default(autoincrement())
+  user        User         @relation(fields: [userId], references: [id])
   userId      Int
   topic       String
   days        Int
-  createdAt   DateTime    @default(now())
+  createdAt   DateTime     @default(now())
   dayContents DayContent[]
+  assessments Assessment[]
 }
 
 model DayContent {
@@ -36,5 +38,34 @@ model DayContent {
   mcq       String
   practice  String
   links     String?
-  createdAt DateTime   @default(now())
+  completed Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model LearnerModel {
+  id             Int      @id @default(autoincrement())
+  userId         Int      @unique
+  user           User     @relation(fields: [userId], references: [id])
+  strengths      String   @default("[]") // JSON array
+  weaknesses     String   @default("[]") // JSON array
+  preferences    String   @default("{}") // JSON object
+  conceptualGaps String   @default("")   // Textual summary
+  learningPace   Float    @default(1.0)  // 1.0 = normal, <1 = slower, >1 = faster
+  streak         Int      @default(0)
+  lastActivity   DateTime @default(now())
+  achievements   String   @default("[]") // JSON array
+  lastUpdated    DateTime @updatedAt
+}
+
+model Assessment {
+  id                 Int      @id @default(autoincrement())
+  plan               Plan     @relation(fields: [planId], references: [id])
+  planId             Int
+  title              String
+  questions          String   // JSON string
+  score              Int?
+  feedback           String?
+  interpretableBasis String?  // Explanation for the score
+  completed          Boolean  @default(false)
+  createdAt          DateTime @default(now())
 }

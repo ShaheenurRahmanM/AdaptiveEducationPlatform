@@ -3,6 +3,7 @@
 ## 🚀 Get Started in 2 Minutes
 
 ### Prerequisites
+
 - Node.js 18+
 - npm or yarn
 - Groq API key (free at https://console.groq.com)
@@ -27,6 +28,7 @@ npm run dev
 ### Step 3: Start Frontend
 
 In a new terminal:
+
 ```bash
 cd client
 npm install  # Only first time
@@ -43,31 +45,37 @@ Open http://localhost:5173 and you're good to go!
 ## 🎯 First-Time User Flow
 
 ### 1. Register
+
 - Click "Register"
 - Enter email, name, password
 - Click "Register"
 
 ### 2. Create a Learning Plan
+
 - Enter topic: "Python Basics"
 - Enter days: "7"
 - Click "Create Plan"
 - Wait 2-3 seconds for AI to generate roadmap
 
 ### 3. View Your Roadmap
+
 - See all 7 days in a grid
 - Click any day to start learning
 
 ### 4. Learn Day 1
+
 - Read the theoretical explanation
 - Review the 5 MCQs
 - Read practice problems
 - Click relevant links for more resources
 
 ### 5. Provide Feedback
+
 - Click "I learned well" or "I struggled"
 - Move to next day
 
 ### 6. Adaptive Schedule Demo
+
 - Go back to any day
 - Click "I struggled"
 - System adds an extra practice day!
@@ -78,10 +86,12 @@ Open http://localhost:5173 and you're good to go!
 ## 🧪 Test Cases
 
 ### Test 1: Full Learning Journey (5 min)
+
 1. Register → Create Python Plan (3 days) → Day 1 → "I learned well"
 2. Day 2 → "I struggled" → Check plan (now 4 days!) → Day 3 → Done
 
 ### Test 2: Multiple Users
+
 1. Register user1, create Plan A
 2. Register user2, create Plan B
 3. Login as user1, see only Plan A
@@ -89,12 +99,14 @@ Open http://localhost:5173 and you're good to go!
 5. ✓ Users are isolated
 
 ### Test 3: Content Generation
+
 1. Create plan on Python
 2. View Day 1 (takes 1-2 sec to generate)
 3. View Day 2 (instantly - cached)
 4. Verify content has: theory, MCQs, practice, links
 
 ### Test 4: Adaptive Scheduling
+
 1. Create 3-day plan
 2. Day 1 → "I struggled" (adds Day 4)
 3. Day 2 → "I learned well" (no change)
@@ -102,6 +114,7 @@ Open http://localhost:5173 and you're good to go!
 5. View plan: should now have 5+ days
 
 ### Test 5: Backend API
+
 ```bash
 # Test with curl
 curl -X POST http://localhost:4000/api/auth/register \
@@ -124,6 +137,7 @@ curl -X POST http://localhost:4000/api/plan \
 ## 📱 UI Pages
 
 ### AuthPage
+
 - Email input
 - Password input
 - Name input (register only)
@@ -131,18 +145,21 @@ curl -X POST http://localhost:4000/api/plan \
 - Error messages
 
 ### CreatePlanPage
+
 - Topic input (e.g., "Machine Learning")
 - Days slider (1-90)
 - Create button (disabled if topic empty)
 - Loading state
 
 ### PlanViewPage
+
 - Grid of day buttons
 - Day number + title on each button
 - Click to view content
 - Clickable at any time to revisit days
 
 ### DayContentPage
+
 - Day number indicator (e.g., "Day 2 of 5")
 - Theory section
 - MCQ section (with detailed questions)
@@ -158,6 +175,7 @@ curl -X POST http://localhost:4000/api/plan \
 ### Environment Variables
 
 Required:
+
 ```
 GROQ_API_KEY=gsk_...
 JWT_SECRET=anything_secure
@@ -165,6 +183,7 @@ DATABASE_URL=file:./dev.db
 ```
 
 Optional:
+
 ```
 PORT=4000                                  # Server port
 GROQ_MODEL=llama-3.2-90b-vision-preview  # Override model
@@ -181,37 +200,39 @@ npx prisma db push
 ### Change Server Port
 
 Edit `server/src/index.ts`:
+
 ```typescript
-const PORT = process.env.PORT || 5000;  // Changed from 4000
+const PORT = process.env.PORT || 5000; // Changed from 4000
 ```
 
 ---
 
 ## 📊 Features Overview
 
-| Feature | Status | Details |
-|---------|--------|---------|
-| User Registration | ✅ | Email/password with bcrypt hashing |
-| User Login | ✅ | JWT tokens, 30-day expiry |
-| Create Learning Plan | ✅ | AI generates roadmap via Groq |
-| View Roadmap | ✅ | Grid layout, click any day |
-| View Daily Content | ✅ | Theory, MCQs, practice, links |
-| Adaptive Scheduling | ✅ | Adds practice days when user struggles |
-| Content Caching | ✅ | Cache in DB after generation |
-| Data Persistence | ✅ | SQLite with Prisma |
-| Multi-User Support | ✅ | JWT-based user isolation |
-| Groq API Fallback | ✅ | Mock responses if API fails |
-| Mobile Responsive | ⚠️ | Partial (can improve) |
-| Dark Mode | ❌ | Not implemented |
-| Export PDF | ❌ | Not implemented |
-| Progress Tracking | ❌ | Not implemented |
-| Streak Gamification | ❌ | Not implemented |
+| Feature              | Status | Details                                |
+| -------------------- | ------ | -------------------------------------- |
+| User Registration    | ✅     | Email/password with bcrypt hashing     |
+| User Login           | ✅     | JWT tokens, 30-day expiry              |
+| Create Learning Plan | ✅     | AI generates roadmap via Groq          |
+| View Roadmap         | ✅     | Grid layout, click any day             |
+| View Daily Content   | ✅     | Theory, MCQs, practice, links          |
+| Adaptive Scheduling  | ✅     | Adds practice days when user struggles |
+| Content Caching      | ✅     | Cache in DB after generation           |
+| Data Persistence     | ✅     | SQLite with Prisma                     |
+| Multi-User Support   | ✅     | JWT-based user isolation               |
+| Groq API Fallback    | ✅     | Mock responses if API fails            |
+| Mobile Responsive    | ⚠️     | Partial (can improve)                  |
+| Dark Mode            | ❌     | Not implemented                        |
+| Export PDF           | ❌     | Not implemented                        |
+| Progress Tracking    | ❌     | Not implemented                        |
+| Streak Gamification  | ❌     | Not implemented                        |
 
 ---
 
 ## 🐛 Troubleshooting
 
 ### Frontend can't connect to backend
+
 ```bash
 # Check backend is running
 curl http://localhost:4000/api/auth/login
@@ -219,11 +240,13 @@ curl http://localhost:4000/api/auth/login
 ```
 
 ### Groq API returns 400 error
+
 - Check `GROQ_API_KEY` is correct and not expired
 - Check model is available (system tries multiple fallbacks)
 - System automatically uses mock responses on failure
 
 ### Database locked error
+
 ```bash
 cd server
 rm dev.db
@@ -232,6 +255,7 @@ npx prisma db push
 ```
 
 ### Port already in use
+
 ```bash
 # On Windows
 netstat -ano | findstr :4000
@@ -242,6 +266,7 @@ lsof -ti:4000 | xargs kill -9
 ```
 
 ### JWT token expired
+
 - Token validity: 30 days
 - Login again to get new token
 - Token stored in localStorage
@@ -293,12 +318,14 @@ To contribute to this project:
 ## 📞 Support
 
 ### Questions?
+
 - Check [README.md](README.md) for overview
 - Check [API.md](API.md) for API details
 - Check [SETUP.md](SETUP.md) for configuration
 - Check [SUMMARY.md](SUMMARY.md) for architecture
 
 ### Issues?
+
 - Review server logs: `npm run dev` output
 - Check browser console: F12 → Console tab
 - Test API endpoints with curl

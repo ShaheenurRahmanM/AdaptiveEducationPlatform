@@ -1,168 +1,97 @@
-# AI Edu — Multi-Agent Adaptive Learning Platform
+# Elevare — AI-Powered Personalized Learning platform
 
-An AI-powered education platform that creates personalized learning roadmaps and adapts to your learning pace using Groq's free AI API. Multi-agent architecture: one agent generates roadmaps, another creates daily content, and a third adapts the schedule based on your feedback.
-
-## Features
-
-- **Smart Roadmap Generation**: AI creates a customized learning path based on your topic and available days
-- **Daily Content Generation**: Theory, MCQs, practice problems, and curated YouTube/LeetCode links for each day
-- **Adaptive Learning**: If you struggle with a topic, an extra practice day is inserted into your schedule
-- **Multi-Agent Architecture**: Uses Groq API for planner, content, and scheduler agents
-- **User Authentication**: Email/password registration and JWT-based login
-- **Persistent Storage**: SQLite database with Prisma ORM
-- **Modern UI**: React + Vite + TypeScript frontend
-
-## Quick Start
-
-### Prerequisites
-- Node.js 18+
-- Groq API key (free at https://console.groq.com)
-
-### Backend Setup
-
-```bash
-cd server
-npm install
-npx prisma generate
-npx prisma db push
-```
-
-Create `.env` file (copy from `.env.example`):
-```
-DATABASE_URL="file:./dev.db"
-GROQ_API_KEY="your_groq_api_key_here"
-JWT_SECRET="your_jwt_secret_here"
-```
-
-Run server:
-```bash
-npm run dev
-# Server runs on http://localhost:4000
-```
-
-### Frontend Setup
-
-```bash
-cd client
-npm install
-npm run dev
-# Frontend runs on http://localhost:5173
-```
-
-## Usage
-
-1. Open http://localhost:5173
-2. Register or login with email/password
-3. Enter a topic (e.g., "React.js") and number of days (e.g., 5)
-4. View your personalized learning roadmap
-5. Go through each day's content (theory, MCQs, practice)
-6. Provide feedback: "I learned well" or "I struggled" for adaptive scheduling
-
-## Project Structure
-
-```
-.
-├── server/
-│   ├── src/
-│   │   ├── agents/
-│   │   │   ├── groqAgent.ts       # Groq API wrapper
-│   │   │   ├── planner.ts         # Roadmap generation agent
-│   │   │   └── contentGenerator.ts # Daily content agent
-│   │   ├── routes/
-│   │   │   ├── auth.ts            # Registration & login
-│   │   │   └── plans.ts           # Plan & schedule management
-│   │   └── index.ts               # Express app entry
-│   ├── prisma/
-│   │   └── schema.prisma          # DB schema
-│   └── package.json
-├── client/
-│   ├── src/
-│   │   ├── api.ts                 # API client
-│   │   ├── App.tsx                # Main app router
-│   │   ├── AuthPage.tsx           # Login/Register
-│   │   ├── CreatePlanPage.tsx     # Plan creation
-│   │   ├── PlanViewPage.tsx       # Roadmap view
-│   │   ├── DayContentPage.tsx     # Daily learning
-│   │   └── styles.css
-│   └── package.json
-└── README.md
-```
-
-## API Endpoints
-
-### Auth
-- `POST /api/auth/register` - Register new user
-- `POST /api/auth/login` - Login and get JWT token
-
-### Plans
-- `POST /api/plan` - Create a new learning plan
-- `GET /api/plan/:planId` - Get plan details and all day titles
-- `GET /api/plan/:planId/day/:dayNumber` - Get content for a specific day (generates if not cached)
-- `POST /api/plan/:planId/feedback` - Submit learning feedback (triggers adaptive scheduling)
-
-## How Groq Agents Work
-
-### 1. Planner Agent
-Generates a day-by-day learning roadmap. When you create a plan:
-```
-Input: Topic="React", Days=5
-Output: 
-  Day 1: Introduction to React and JSX
-  Day 2: Components and Props
-  ...
-```
-
-### 2. Content Generator Agent
-Creates rich daily content whenever you view a day:
-```
-Output includes:
-  - Theoretical explanation
-  - 5 Multiple Choice Questions with answers
-  - 3 Practice problems
-  - Links to YouTube tutorials & LeetCode/GFG problems
-```
-
-### 3. Adaptive Scheduler (Backend Logic)
-When you submit feedback:
-- "I learned well" → move to next day
-- "I struggled" → insert extra practice day after current day
-
-## Configuration
-
-Environment variables in `server/.env`:
-- `GROQ_API_KEY` - Your Groq API key
-- `GROQ_MODEL` - Override default model (optional)
-- `JWT_SECRET` - Secret for JWT signing
-- `DATABASE_URL` - SQLite file path
-- `PORT` - Server port (default: 4000)
-
-## Fallback & Mock Responses
-
-If Groq API is unavailable or rate-limited, the system falls back to mock responses so the platform remains functional for testing and demos.
-
-## Build for Production
-
-**Server:**
-```bash
-cd server
-npm run build
-npm start
-```
-
-**Client:**
-```bash
-cd client
-npm run build
-# Deploy dist/ folder
-```
-
-## Licenses & Credits
-
-- Groq API: https://groq.com
-- Vite: https://vitejs.dev
-- Prisma: https://www.prisma.io
-- Express: https://expressjs.com
+**Elevare** is a production-ready, multi-agent AI education platform designed to transform how people learn complex skills. By leveraging the power of LLMs (via Groq), Elevare creates fully customized, adaptive learning roadmaps that evolve with the user's progress.
 
 ---
 
-Made with ❤️ for lifelong learners 🚀
+## 🚀 Investor Pitch Summary
+
+### The Problem
+Traditional online learning is one-size-fits-all. Learners either get overwhelmed by complex topics or bored by things they already know. Static roadmaps don't account for individual struggles or varying skill levels.
+
+### The Solution: Elevare
+Elevare is a **Living Learning Workspace**. 
+1. **Multi-Agent Intelligence**: Three distinct AI agents (Planner, Content, and Tutor) work in sync to provide a seamless educational experience.
+2. **Adaptive Curriculums**: If a user struggles with a concept, the AI automatically injects "Deep Dive" days to ensure mastery before moving on.
+3. **Interactive Environment**: Real-time AI Tutoring, markdown lessons, code syntax highlighting, and interactive MCQs create an immersive classroom feel.
+4. **Cinematic UX**: A premium, motion-rich interface built for focus and engagement, featuring progress visualization and milestone celebrations.
+
+---
+
+## ✨ Features
+
+### Phase 1-11 Upgrades
+- **Premium Landing Page**: Stunning public entry point with motion graphics and social proof.
+- **Advanced Dashboard**: Progress rings, streak tracking, and "Continue Learning" persistence.
+- **Smart Plan Creation**: Multi-step AI generation with skill-level selection (Beginner to Advanced).
+- **Interactive Lessons**: Markdown rendering, code blocks with syntax highlighting, and "Mark as Complete" persistence.
+- **AI Tutor 2.0**: Persistent chat history, markdown support, suggested prompts, and copy-to-clipboard code blocks.
+- **User Profiles**: Comprehensive profile management with achievement tracking.
+- **Backend Hardening**: Rate limiting, security headers (Helmet), request logging (Morgan), and unified Auth middleware.
+
+---
+
+## 🛠️ Tech Stack
+
+- **Frontend**: React 18, Vite, TypeScript, Framer Motion, Lucide React, React Markdown.
+- **Backend**: Node.js, Express, TypeScript, Prisma ORM, SQLite.
+- **AI Engine**: Groq Cloud API (Llama3/Mixtral).
+- **Security**: JWT, Bcrypt, Helmet, Express-Rate-Limit.
+
+---
+
+## 📦 Quick Start
+
+### 1. Prerequisites
+- Node.js 18+
+- Groq API Key
+
+### 2. Installation
+
+**Backend:**
+```bash
+cd server
+npm install
+npx prisma db push
+```
+
+**Frontend:**
+```bash
+cd client
+npm install
+```
+
+### 3. Environment Setup
+Create a `.env` file in the `server` directory:
+```env
+PORT=4000
+DATABASE_URL="file:./dev.db"
+JWT_SECRET="your_secure_secret"
+GROQ_API_KEY="your_groq_api_key"
+NODE_ENV="development"
+```
+
+### 4. Run Development
+**Server:** `npm run dev` (Port 4000)
+**Client:** `npm run dev` (Port 5173)
+
+---
+
+## 📈 Project Roadmap
+
+- [x] **Phase 1-7**: Core platform overhaul & content rendering.
+- [x] **Phase 8-11**: AI Tutor, Backend Hardening, UX Polish, and Profiles.
+- [ ] **Coming Soon**: PDF Certificate Generation, Team Learning Rooms, and Mobile App (React Native).
+
+---
+
+## 📄 License & Credits
+
+Built with ❤️ by the Elevare Team. Powered by **Groq**.
+- Icons: [Lucide](https://lucide.dev/)
+- Animations: [Framer Motion](https://www.framer.com/motion/)
+- Design: Modern Glassmorphism & Minimalist tokens.
+
+---
+
+*“Elevare: Elevating education through individual intelligence.”* 🚀
