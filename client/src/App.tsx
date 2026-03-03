@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Bell, User, Layout, BookOpen, MessageCircle, LogOut, ChevronRight, X } from 'lucide-react'
+import { Bell, User, Layout, BookOpen, MessageCircle, LogOut, ChevronRight, X, Shield } from 'lucide-react'
 import LandingPage from './LandingPage'
 import AuthPage from './AuthPage'
 import Dashboard from './Dashboard'
@@ -11,7 +11,9 @@ import AITutorPage from './AITutorPage'
 import ProfilePage from './ProfilePage'
 import AssessmentView from './AssessmentView'
 
-type Page = 'landing' | 'auth' | 'dashboard' | 'create' | 'view' | 'day' | 'ai-tutor' | 'profile' | 'assessment'
+import AdminDashboard from './AdminDashboard'
+
+type Page = 'landing' | 'auth' | 'dashboard' | 'create' | 'view' | 'day' | 'ai-tutor' | 'profile' | 'assessment' | 'admin'
 
 interface Toast {
   id: string
@@ -84,7 +86,8 @@ export default function App() {
   const navItems = [
     { id: 'dashboard', label: 'Dashboard', icon: <Layout size={20} />, page: 'dashboard' as Page },
     { id: 'tutor', label: 'AI Tutor', icon: <MessageCircle size={20} />, page: 'ai-tutor' as Page },
-    { id: 'profile', label: 'Profile', icon: <User size={20} />, page: 'profile' as Page }
+    { id: 'profile', label: 'Profile', icon: <User size={20} />, page: 'profile' as Page },
+    { id: 'admin', label: 'Admin', icon: <Shield size={20} />, page: 'admin' as Page }
   ]
 
   return (
@@ -218,6 +221,7 @@ export default function App() {
         )}
         {page === 'ai-tutor' && token && <AITutorPage token={token} />}
         {page === 'profile' && token && <ProfilePage token={token} onLogout={handleLogout} />}
+        {page === 'admin' && token && <AdminDashboard token={token} onBack={() => setPage('dashboard')} />}
       </main>
 
       <style>{`

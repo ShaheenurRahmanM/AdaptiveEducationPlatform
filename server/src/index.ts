@@ -11,6 +11,7 @@ import { PrismaClient } from '@prisma/client';
 import authRoutes from './routes/auth';
 import planRoutes from './routes/plans';
 import aiTutorRoutes from './routes/aiTutor';
+import adminRoutes from './routes/admin';
 
 dotenv.config();
 
@@ -41,6 +42,8 @@ app.get('/api/auth/me', authMiddleware, async (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/plan', planRoutes);
 app.use('/api/ai-tutor', aiTutorRoutes);
+app.use('/api/admin', adminRoutes);
+
 
 // Error Handling Middleware
 app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {

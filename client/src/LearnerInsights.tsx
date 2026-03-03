@@ -37,8 +37,14 @@ export default function LearnerInsights({ token }: LearnerInsightsProps) {
 
     if (loading) return <div className="skeleton" style={{ height: '300px', borderRadius: '24px' }}></div>
 
-    const strengths = model?.strengths ? JSON.parse(model.strengths) : []
-    const weaknesses = model?.weaknesses ? JSON.parse(model.weaknesses) : []
+    let strengths = [];
+    let weaknesses = [];
+    try {
+        strengths = model?.strengths ? (typeof model.strengths === 'string' ? JSON.parse(model.strengths) : model.strengths) : [];
+    } catch (e) { console.error('Error parsing strengths', e); }
+    try {
+        weaknesses = model?.weaknesses ? (typeof model.weaknesses === 'string' ? JSON.parse(model.weaknesses) : model.weaknesses) : [];
+    } catch (e) { console.error('Error parsing weaknesses', e); }
 
     return (
         <div style={{ display: 'grid', gap: '24px' }}>
@@ -72,6 +78,18 @@ export default function LearnerInsights({ token }: LearnerInsightsProps) {
                     </div>
                 </div>
             </div>
+
+            {model?.motivation && (
+                <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} style={{ background: 'linear-gradient(135deg, #023047 0%, #219EBC 100%)', padding: '24px', borderRadius: '24px', color: 'white' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
+                        <Target color="#ffb703" size={24} />
+                        <h3 style={{ fontSize: '18px', fontWeight: 700 }}>AI Motivation Nudge</h3>
+                    </div>
+                    <p style={{ fontSize: '16px', lineHeight: 1.5, opacity: 0.9 }}>
+                        "{model.motivation.message}"
+                    </p>
+                </motion.div>
+            )}
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
                 <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} style={{ background: 'white', padding: '24px', borderRadius: '24px', border: '1px solid #edf2f7' }}>

@@ -177,12 +177,17 @@ router.get('/model', authMiddleware, async (req, res) => {
       orderBy: { createdAt: 'desc' }
     });
 
+    let parsedStrengths = [];
+    let parsedWeaknesses = [];
+    try { parsedStrengths = typeof model.strengths === 'string' ? JSON.parse(model.strengths || '[]') : model.strengths; } catch (e) { }
+    try { parsedWeaknesses = typeof model.weaknesses === 'string' ? JSON.parse(model.weaknesses || '[]') : model.weaknesses; } catch (e) { }
+
     let gaps: any[] = [];
     if (latestPlan) {
       gaps = await detectSkillGaps(
         latestPlan.topic,
-        JSON.parse(model.strengths || '[]'),
-        JSON.parse(model.weaknesses || '[]')
+        parsedStrengths,
+        parsedWeaknesses
       );
     }
 
@@ -321,6 +326,11 @@ router.post('/assessment/:assessmentId/submit', authMiddleware, async (req, res)
         completed: true,
         interpretableBasis: `You answered ${correctCount} out of ${questions.length} questions correctly.`
       }
+    });
+
+    await prisma.plan.update({
+      where: { id: assessment.planId },
+      data: { completed: true }
     });
 
     res.json(updated);

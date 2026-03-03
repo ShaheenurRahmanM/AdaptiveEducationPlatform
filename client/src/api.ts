@@ -159,3 +159,12 @@ export async function submitAssessment(token: string, assessmentId: number, answ
   if (!res.ok) throw new Error('Failed to submit assessment')
   return res.json()
 }
+
+export async function getAdminDashboard(token: string) {
+  const base = await ensureBaseUrl()
+  const res = await fetch(`${base}/admin/dashboard`, {
+    headers: { 'Authorization': `Bearer ${token}` }
+  })
+  if (!res.ok) throw new Error('Failed to fetch admin data')
+  return res.json()
+}

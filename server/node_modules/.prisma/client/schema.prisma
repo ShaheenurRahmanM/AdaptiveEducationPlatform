@@ -26,6 +26,7 @@ model Plan {
   createdAt   DateTime     @default(now())
   dayContents DayContent[]
   assessments Assessment[]
+  completed   Boolean      @default(false)
 }
 
 model DayContent {
