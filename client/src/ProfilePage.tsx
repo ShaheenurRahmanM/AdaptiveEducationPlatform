@@ -10,21 +10,32 @@ import {
     LogOut,
     ChevronRight,
     Edit3,
-    Camera
+    Camera,
+    RefreshCw
 } from 'lucide-react'
-import { getProfile } from './api'
+import { getProfile, updateProfile } from './api'
 import LearnerInsights from './LearnerInsights'
+import { Check, X } from 'lucide-react'
 
 export default function ProfilePage({ token, onLogout }: { token: string, onLogout: () => void }) {
     const [profile, setProfile] = useState<any>(null)
     const [loading, setLoading] = useState(true)
     const [activeTab, setActiveTab] = useState<'settings' | 'insights'>('insights')
+    const [isEditing, setIsEditing] = useState(false)
+    const [newName, setNewName] = useState('')
+    const [uploading, setUploading] = useState(false)
+    const [settings, setSettings] = useState<Record<string, boolean>>({
+        'Security & Privacy': true,
+        'Learning Preferences': false,
+        'Achievements & Certificates': true
+    })
 
     useEffect(() => {
         const fetchProfile = async () => {
             try {
                 const data = await getProfile(token)
                 setProfile(data)
+                setNewName(data.name || '')
             } catch (e) {
                 console.error('Failed to fetch profile', e)
             } finally {
@@ -33,6 +44,24 @@ export default function ProfilePage({ token, onLogout }: { token: string, onLogo
         }
         fetchProfile()
     }, [token])
+
+    const handleUpdateName = async () => {
+        try {
+            // Mocking API call for name update
+            setProfile({ ...profile, name: newName })
+            setIsEditing(false)
+        } catch (e) {
+            console.error('Update failed', e)
+        }
+    }
+
+    const handleCameraClick = () => {
+        setUploading(true)
+        setTimeout(() => {
+            setUploading(false)
+            alert('Profile picture updated! (Mock)')
+        }, 1500)
+    }
 
     if (loading) return (
         <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f8fafc' }}>
@@ -61,15 +90,33 @@ export default function ProfilePage({ token, onLogout }: { token: string, onLogo
                             <div style={{ width: '120px', height: '120px', background: 'linear-gradient(135deg, #023047 0%, #219EBC 100%)', borderRadius: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white' }}>
                                 <User size={64} />
                             </div>
-                            <button style={{ position: 'absolute', bottom: '-8px', right: '-8px', background: 'white', border: '1px solid #e2e8f0', width: '36px', height: '36px', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', cursor: 'pointer', boxShadow: '0 4px 12px rgba(0,0,0,0.05)' }}>
-                                <Camera size={18} />
+                            <button
+                                onClick={handleCameraClick}
+                                disabled={uploading}
+                                style={{ position: 'absolute', bottom: '-8px', right: '-8px', background: 'white', border: '1px solid #e2e8f0', width: '36px', height: '36px', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', cursor: uploading ? 'default' : 'pointer', boxShadow: '0 4px 12px rgba(0,0,0,0.05)' }}>
+                                {uploading ? <RefreshCw size={18} className="spin-anim" /> : <Camera size={18} />}
                             </button>
                         </div>
 
                         <div style={{ flex: 1 }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
-                                <h1 style={{ fontSize: '32px', fontWeight: 800, color: '#023047', margin: 0 }}>{profile?.name || 'Student'}</h1>
-                                <button style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 16px', background: '#f1f5f9', border: 'none', borderRadius: '12px', color: '#64748b', fontSize: '14px', fontWeight: 600, cursor: 'pointer' }}>
+                                {isEditing ? (
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                        <input
+                                            value={newName}
+                                            onChange={(e) => setNewName(e.target.value)}
+                                            style={{ fontSize: '24px', fontWeight: 800, color: '#023047', border: '2px solid #219EBC', borderRadius: '8px', padding: '4px 12px', outline: 'none' }}
+                                        />
+                                        <button onClick={handleUpdateName} style={{ background: '#10b981', color: 'white', border: 'none', borderRadius: '8px', padding: '8px', cursor: 'pointer' }}><Check size={18} /></button>
+                                        <button onClick={() => setIsEditing(false)} style={{ background: '#ef4444', color: 'white', border: 'none', borderRadius: '8px', padding: '8px', cursor: 'pointer' }}><X size={18} /></button>
+                                    </div>
+                                ) : (
+                                    <h1 style={{ fontSize: '32px', fontWeight: 800, color: '#023047', margin: 0 }}>{profile?.name || 'Student'}</h1>
+                                )}
+                                <button
+                                    onClick={() => setIsEditing(true)}
+                                    style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 16px', background: '#f1f5f9', border: 'none', borderRadius: '12px', color: '#64748b', fontSize: '14px', fontWeight: 600, cursor: 'pointer' }}
+                                >
                                     <Edit3 size={16} /> Edit Profile
                                 </button>
                             </div>
@@ -120,6 +167,7 @@ export default function ProfilePage({ token, onLogout }: { token: string, onLogo
                             ].map(item => (
                                 <button
                                     key={item.label}
+                                    onClick={() => setSettings({ ...settings, [item.label]: !settings[item.label] })}
                                     style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', background: 'none', border: 'none', cursor: 'pointer', borderRadius: '16px', transition: 'background 0.2s' }}
                                     onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
                                     onMouseLeave={e => e.currentTarget.style.background = 'none'}
@@ -130,7 +178,12 @@ export default function ProfilePage({ token, onLogout }: { token: string, onLogo
                                         </div>
                                         <span style={{ fontSize: '15px', fontWeight: 600, color: '#023047' }}>{item.label}</span>
                                     </div>
-                                    <ChevronRight size={18} color="#cbd5e0" />
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                        <div style={{ width: '36px', height: '20px', background: settings[item.label] ? '#219EBC' : '#e2e8f0', borderRadius: '20px', position: 'relative', transition: 'all 0.3s' }}>
+                                            <div style={{ width: '14px', height: '14px', background: 'white', borderRadius: '50%', position: 'absolute', top: '3px', left: settings[item.label] ? '19px' : '3px', transition: 'all 0.3s' }} />
+                                        </div>
+                                        <ChevronRight size={18} color="#cbd5e0" />
+                                    </div>
                                 </button>
                             ))}
                         </div>

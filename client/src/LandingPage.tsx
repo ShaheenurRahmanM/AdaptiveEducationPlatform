@@ -1,13 +1,13 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { 
-  Zap, 
-  Target, 
-  TrendingUp, 
-  Clock, 
-  Award, 
-  Bot, 
-  CheckCircle2, 
+import {
+  Zap,
+  Target,
+  TrendingUp,
+  Clock,
+  Award,
+  Bot,
+  CheckCircle2,
   ChevronRight,
   Star,
   ShieldCheck,
@@ -34,25 +34,25 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
   };
 
   return (
-    <div className="landing-page" style={{ 
-      background: '#023047', 
-      color: 'white', 
+    <div className="landing-page" style={{
+      background: '#023047',
+      color: 'white',
       fontFamily: "'Inter', sans-serif",
       overflowX: 'hidden'
     }}>
       {/* Hero Section */}
-      <section style={{ 
-        minHeight: '90vh', 
-        display: 'flex', 
-        flexDirection: 'column', 
-        justifyContent: 'center', 
+      <section style={{
+        minHeight: '90vh',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
         alignItems: 'center',
         padding: '80px 20px',
         textAlign: 'center',
         background: 'radial-gradient(circle at top right, rgba(33, 158, 188, 0.2), transparent), radial-gradient(circle at bottom left, rgba(2, 48, 71, 1), transparent)',
         position: 'relative'
       }}>
-        <motion.div 
+        <motion.div
           initial={{ scale: 0.8, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ duration: 0.8 }}
@@ -71,14 +71,14 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
           <span style={{ fontSize: '14px', fontWeight: 600, letterSpacing: '1px', textTransform: 'uppercase', color: '#00d4ff' }}>Next-Gen AI Learning Platform</span>
         </motion.div>
 
-        <motion.h1 
+        <motion.h1
           className="hero-title"
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ delay: 0.2, duration: 0.8 }}
-          style={{ 
-            fontSize: 'clamp(40px, 8vw, 84px)', 
-            fontWeight: 900, 
+          style={{
+            fontSize: 'clamp(40px, 8vw, 84px)',
+            fontWeight: 900,
             lineHeight: 1.1,
             letterSpacing: '-2px',
             marginBottom: '24px',
@@ -91,14 +91,14 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
           Master Any Skill with <br /> AI-Powered Micro-Learning
         </motion.h1>
 
-        <motion.p 
+        <motion.p
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ delay: 0.4, duration: 0.8 }}
-          style={{ 
-            fontSize: 'clamp(18px, 2vw, 22px)', 
-            color: 'rgba(255, 255, 255, 0.7)', 
-            maxWidth: '700px', 
+          style={{
+            fontSize: 'clamp(18px, 2vw, 22px)',
+            color: 'rgba(255, 255, 255, 0.7)',
+            maxWidth: '700px',
             marginBottom: '40px',
             lineHeight: 1.6
           }}
@@ -106,13 +106,13 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
           Elevare generates personalized learning paths, interactive content, and AI tutoring to help you learn 10x faster and retain knowledge better.
         </motion.p>
 
-        <motion.div 
+        <motion.div
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ delay: 0.6, duration: 0.8 }}
           style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', justifyContent: 'center' }}
         >
-          <button 
+          <button
             onClick={onGetStarted}
             className="btn-cta"
             style={{
@@ -133,7 +133,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
           >
             Start Learning Now <ChevronRight size={20} />
           </button>
-          <button 
+          <button
             style={{
               padding: '18px 40px',
               fontSize: '18px',
@@ -159,15 +159,15 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
             <p style={{ fontSize: '18px', color: '#718096', maxWidth: '600px', margin: '0 auto' }}>Everything you need to master complex topics in record time.</p>
           </div>
 
-          <motion.div 
+          <motion.div
             variants={stagger}
             initial="initial"
             whileInView="animate"
             viewport={{ once: true }}
-            style={{ 
-              display: 'grid', 
-              gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', 
-              gap: '30px' 
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+              gap: '30px'
             }}
           >
             {[
@@ -178,7 +178,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
               { icon: <ShieldCheck size={32} color="#219EBC" />, title: "Verified Skills", desc: "Earn certificates of completion that demonstrate your new competencies." },
               { icon: <Award size={32} color="#219EBC" />, title: "Gamified Learning", desc: "Stay motivated with points, levels, and achievements as you progress." }
             ].map((f, i) => (
-              <motion.div 
+              <motion.div
                 key={i}
                 variants={fadeInUp}
                 style={{
@@ -213,13 +213,13 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
               { step: "03", title: "Learn & Master", desc: "Complete daily lessons, quizzes, and earn your certificate." }
             ].map((s, i) => (
               <div key={i} style={{ textAlign: 'center', position: 'relative' }}>
-                <div style={{ 
-                  fontSize: '80px', 
-                  fontWeight: 900, 
-                  color: 'rgba(33, 158, 188, 0.1)', 
-                  position: 'absolute', 
-                  top: '-40px', 
-                  left: '50%', 
+                <div style={{
+                  fontSize: '80px',
+                  fontWeight: 900,
+                  color: 'rgba(33, 158, 188, 0.1)',
+                  position: 'absolute',
+                  top: '-40px',
+                  left: '50%',
                   transform: 'translateX(-50%)',
                   zIndex: 0
                 }}>
@@ -237,7 +237,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
       <section style={{ padding: '100px 20px', background: 'white' }}>
         <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
           <h2 style={{ fontSize: '42px', fontWeight: 800, textAlign: 'center', marginBottom: '60px', color: '#023047' }}>Loved by Learners</h2>
-          
+
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))', gap: '30px' }}>
             {[
               { name: "Sarah J.", role: "Software Engineer", quote: "Elevare helped me master React in just 2 weeks. The AI tutor is like having a private mentor always available." },
@@ -260,27 +260,27 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
       </section>
 
       {/* Pricing / Final CTA */}
-      <section style={{ 
-        padding: '120px 20px', 
-        background: 'linear-gradient(135deg, #023047 0%, #0d47a1 100%)', 
-        textAlign: 'center' 
+      <section style={{
+        padding: '120px 20px',
+        background: 'linear-gradient(135deg, #023047 0%, #0d47a1 100%)',
+        textAlign: 'center'
       }}>
         <div style={{ maxWidth: '800px', margin: '0 auto' }}>
           <h2 style={{ fontSize: '48px', fontWeight: 900, marginBottom: '24px', color: 'white' }}>Ready to Elevate Your Skills?</h2>
           <p style={{ fontSize: '20px', color: 'rgba(255, 255, 255, 0.7)', marginBottom: '48px' }}>Join 10,000+ learners who are accelerating their careers with Elevare AI.</p>
-          
-          <div style={{ 
-            background: 'rgba(255, 255, 255, 0.05)', 
-            padding: '40px', 
-            borderRadius: '32px', 
+
+          <div style={{
+            background: 'rgba(255, 255, 255, 0.05)',
+            padding: '40px',
+            borderRadius: '32px',
             border: '1px solid rgba(255, 255, 255, 0.1)',
-            marginBottom: '40px' 
+            marginBottom: '40px'
           }}>
             <div style={{ fontSize: '14px', textTransform: 'uppercase', letterSpacing: '2px', color: '#00d4ff', fontWeight: 700, marginBottom: '12px' }}>Limited Time Offer</div>
             <div style={{ fontSize: '64px', fontWeight: 900, color: 'white' }}>$0 <span style={{ fontSize: '24px', opacity: 0.5, fontWeight: 500 }}>/ Month</span></div>
             <p style={{ color: 'rgba(255, 255, 255, 0.6)', marginTop: '12px' }}>Beta users get lifetime free access to core AI features.</p>
-            
-            <button 
+
+            <button
               onClick={onGetStarted}
               style={{
                 marginTop: '32px',
@@ -298,7 +298,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
               Get Started for Free
             </button>
           </div>
-          
+
           <div style={{ display: 'flex', justifyContent: 'center', gap: '24px', flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'white' }}>
               <CheckCircle2 size={20} color="#00d4ff" /> <span>No credit card required</span>
@@ -317,10 +317,13 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
       <footer style={{ padding: '80px 20px', background: '#011627', borderTop: '1px solid rgba(255, 255, 255, 0.05)' }}>
         <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '60px' }}>
           <div>
-            <div style={{ fontSize: '24px', fontWeight: 900, color: '#00d4ff', marginBottom: '24px' }}>✨ ELEVARE</div>
+            <div style={{ fontSize: '24px', fontWeight: 900, color: '#00d4ff', marginBottom: '24px', display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <img src="/logo.png" alt="Logo" style={{ width: '32px', height: '32px', borderRadius: '8px' }} />
+              <span>ELEVARE</span>
+            </div>
             <p style={{ color: 'rgba(255, 255, 255, 0.5)', lineHeight: 1.6 }}>Accelerating human learning through advanced generative artificial intelligence.</p>
           </div>
-          
+
           <div>
             <h4 style={{ color: 'white', marginBottom: '20px', fontSize: '18px' }}>Product</h4>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -347,7 +350,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
             </div>
           </div>
         </div>
-        
+
         <div style={{ maxWidth: '1200px', margin: '60px auto 0', paddingTop: '40px', borderTop: '1px solid rgba(255, 255, 255, 0.05)', textAlign: 'center', color: 'rgba(255, 255, 255, 0.3)', fontSize: '14px' }}>
           © 2026 Elevare AI. All rights reserved. Built with passion for learners everywhere.
         </div>

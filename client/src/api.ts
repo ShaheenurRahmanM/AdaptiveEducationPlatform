@@ -160,11 +160,110 @@ export async function submitAssessment(token: string, assessmentId: number, answ
   return res.json()
 }
 
+export async function updateDayNotes(token: string, planId: number, dayNumber: number, notes: string) {
+  const base = await ensureBaseUrl()
+  const res = await fetch(`${base}/plan/${planId}/day/${dayNumber}/notes`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`
+    },
+    body: JSON.stringify({ notes })
+  })
+  if (!res.ok) throw new Error('Failed to save notes')
+  return res.json()
+}
+
 export async function getAdminDashboard(token: string) {
   const base = await ensureBaseUrl()
   const res = await fetch(`${base}/admin/dashboard`, {
     headers: { 'Authorization': `Bearer ${token}` }
   })
   if (!res.ok) throw new Error('Failed to fetch admin data')
+  return res.json()
+}
+
+export async function getAdminUsers(token: string) {
+  const base = await ensureBaseUrl()
+  const res = await fetch(`${base}/admin/users`, {
+    headers: { 'Authorization': `Bearer ${token}` }
+  })
+  if (!res.ok) throw new Error('Failed to list admin users')
+  return res.json()
+}
+
+export async function deleteAdminUser(token: string, userId: number) {
+  const base = await ensureBaseUrl()
+  const res = await fetch(`${base}/admin/users/${userId}`, {
+    method: 'DELETE',
+    headers: { 'Authorization': `Bearer ${token}` }
+  })
+  if (!res.ok) throw new Error('Failed to delete user')
+  return res.json()
+}
+
+export async function updateAdminUser(token: string, userId: number, isAdmin: boolean) {
+  const base = await ensureBaseUrl()
+  const res = await fetch(`${base}/admin/users/${userId}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`
+    },
+    body: JSON.stringify({ isAdmin })
+  })
+  if (!res.ok) throw new Error('Failed to update user')
+  return res.json()
+}
+
+export async function getAdminPlans(token: string) {
+  const base = await ensureBaseUrl()
+  const res = await fetch(`${base}/admin/plans`, {
+    headers: { 'Authorization': `Bearer ${token}` }
+  })
+  if (!res.ok) throw new Error('Failed to fetch admin plans')
+  return res.json()
+}
+export async function deleteAdminPlan(token: string, planId: number) {
+  const base = await ensureBaseUrl()
+  const res = await fetch(`${base}/admin/plans/${planId}`, {
+    method: 'DELETE',
+    headers: { 'Authorization': `Bearer ${token}` }
+  })
+  if (!res.ok) throw new Error('Failed to delete plan')
+  return res.json()
+}
+
+export async function createAdminUser(token: string, data: any) {
+  const base = await ensureBaseUrl()
+  const res = await fetch(`${base}/admin/users`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`
+    },
+    body: JSON.stringify(data)
+  })
+  if (!res.ok) {
+    const d = await res.json().catch(() => ({}));
+    throw new Error(d.error || 'Failed to create user')
+  }
+  return res.json()
+}
+
+export async function createAdminPlan(token: string, data: any) {
+  const base = await ensureBaseUrl()
+  const res = await fetch(`${base}/admin/plans`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`
+    },
+    body: JSON.stringify(data)
+  })
+  if (!res.ok) {
+    const d = await res.json().catch(() => ({}));
+    throw new Error(d.error || 'Failed to create plan')
+  }
   return res.json()
 }

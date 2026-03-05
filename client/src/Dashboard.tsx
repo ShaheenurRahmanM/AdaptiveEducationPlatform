@@ -375,16 +375,25 @@ export default function Dashboard({ token, userName, onViewPlan, onCreatePlan }:
                       </div>
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '16px', paddingTop: '24px', borderTop: '1px solid #f1f5f9' }}>
-                      <div style={{ flex: 1, height: '8px', background: '#f1f5f9', borderRadius: '10px', overflow: 'hidden' }}>
-                        <motion.div
-                          initial={{ width: 0 }}
-                          animate={{ width: p.completed ? '100%' : '35%' }}
-                          style={{ height: '100%', background: 'linear-gradient(90deg, #023047 0%, #219EBC 100%)', borderRadius: '10px' }}
-                        />
-                      </div>
-                      <span style={{ fontSize: '14px', fontWeight: 800, color: '#023047' }}>{p.completed ? '100%' : '35%'}</span>
-                    </div>
+                    {(() => {
+                      const dayContents = p.dayContents || [];
+                      const completedCount = dayContents.filter((d: any) => d.completed).length;
+                      const totalDays = dayContents.length || p.days || 1;
+                      const progress = p.completed ? 100 : (totalDays > 0 ? Math.round((completedCount / totalDays) * 100) : 0);
+
+                      return (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', paddingTop: '24px', borderTop: '1px solid #f1f5f9', width: '100%' }}>
+                          <div style={{ flex: 1, height: '8px', background: '#f1f5f9', borderRadius: '10px', overflow: 'hidden' }}>
+                            <motion.div
+                              initial={{ width: 0 }}
+                              animate={{ width: `${progress}%` }}
+                              style={{ height: '100%', background: 'linear-gradient(90deg, #023047 0%, #219EBC 100%)', borderRadius: '10px' }}
+                            />
+                          </div>
+                          <span style={{ fontSize: '14px', fontWeight: 800, color: '#023047' }}>{progress}%</span>
+                        </div>
+                      );
+                    })()}
                   </motion.div>
                 ))}
               </AnimatePresence>

@@ -16,9 +16,12 @@ import {
   StickyNote,
   Trophy,
   Save,
-  Play
+  Play,
+  RefreshCw,
+  Check,
+  Download
 } from 'lucide-react'
-import { getDayContent, sendFeedback, completeDay } from './api'
+import { getDayContent, sendFeedback, completeDay, updateDayNotes } from './api'
 
 interface DayContentPageProps {
   token: string
@@ -56,6 +59,7 @@ export default function DayContentPage({
   const [notes, setNotes] = useState('')
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({})
   const [completedSections, setCompletedSections] = useState<Record<string, boolean>>({})
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle')
 
   const timerRef = useRef<any>(null)
 
@@ -66,10 +70,10 @@ export default function DayContentPage({
 
   useEffect(() => {
     const savedNotes = localStorage.getItem(`notes_${planId}_${dayNumber}`)
-    if (savedNotes) setNotes(savedNotes)
+    setNotes(savedNotes || '')
 
     const savedProgress = localStorage.getItem(`progress_${planId}_${dayNumber}`)
-    if (savedProgress) setCompletedSections(JSON.parse(savedProgress))
+    setCompletedSections(savedProgress ? JSON.parse(savedProgress) : {})
   }, [planId, dayNumber])
 
   const loadContent = React.useCallback(async () => {
@@ -78,6 +82,7 @@ export default function DayContentPage({
     try {
       const data = await getDayContent(token, planId, dayNumber)
       setContent(data)
+      setNotes(data.notes || '')
     } catch (err: any) {
       setError(err.message || String(err))
     } finally {
@@ -87,9 +92,36 @@ export default function DayContentPage({
 
   useEffect(() => { loadContent() }, [loadContent])
 
-  const saveNotes = () => {
-    localStorage.setItem(`notes_${planId}_${dayNumber}`, notes)
-    // Visual feedback for save could be added here
+  const downloadNotes = () => {
+    if (!notes.trim()) return;
+    const blob = new Blob([notes], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Notes_Day${dayNumber}_${planId}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const saveNotes = async () => {
+    setSaveStatus('saving')
+    try {
+      if (token) {
+        await updateDayNotes(token, planId, dayNumber, notes)
+      }
+      localStorage.setItem(`notes_${planId}_${dayNumber}`, notes)
+      setSaveStatus('saved')
+
+      // Also trigger download as requested
+      downloadNotes();
+
+      setTimeout(() => setSaveStatus('idle'), 3000)
+    } catch (err) {
+      setSaveStatus('idle')
+      alert('Failed to save notes to server, but they are saved locally.')
+    }
   }
 
   const toggleSection = (section: string) => {
@@ -401,16 +433,35 @@ export default function DayContentPage({
                 fontFamily: 'inherit'
               }}
             />
-            <button
-              onClick={saveNotes}
-              style={{
-                width: '100%', marginTop: '12px', padding: '12px', borderRadius: '12px',
-                background: '#023047', color: 'white', border: 'none', fontWeight: 700,
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', cursor: 'pointer'
-              }}
-            >
-              <Save size={16} /> Save Notes
-            </button>
+            <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
+              <button
+                onClick={saveNotes}
+                disabled={saveStatus === 'saving'}
+                style={{
+                  flex: 1, padding: '12px', borderRadius: '12px',
+                  background: saveStatus === 'saved' ? '#10b981' : '#023047', color: 'white', border: 'none', fontWeight: 700,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', cursor: 'pointer',
+                  transition: 'all 0.3s ease'
+                }}
+              >
+                {saveStatus === 'saving' ? <RefreshCw size={16} className="spin-anim" /> :
+                  saveStatus === 'saved' ? <Check size={16} /> : <Save size={16} />}
+                {saveStatus === 'saving' ? 'Saving...' : saveStatus === 'saved' ? 'Saved & Downloaded!' : 'Save & Download'}
+              </button>
+              <button
+                onClick={downloadNotes}
+                title="Download as text file"
+                style={{
+                  padding: '12px', borderRadius: '12px', background: '#f1f5f9', color: '#64748b', border: 'none',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
+                  transition: 'all 0.2s'
+                }}
+                onMouseEnter={e => e.currentTarget.style.background = '#e2e8f0'}
+                onMouseLeave={e => e.currentTarget.style.background = '#f1f5f9'}
+              >
+                <Download size={18} />
+              </button>
+            </div>
           </div>
 
           {/* Completion Status */}

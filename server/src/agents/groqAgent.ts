@@ -9,9 +9,14 @@ const AVAILABLE_MODELS = ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'll
 /**
  * callGroq: Try Groq models in sequence; fall back to OpenAI then mock.
  */
-export async function callGroq(prompt: string) {
+export async function callGroq(prompt: string, systemPrompt?: string) {
   const groqKey = process.env.GROQ_API_KEY;
   const openaiKey = process.env.OPENAI_API_KEY;
+
+  const defaultSystemPrompt = "You are Elevare AI, an advanced AI adaptive learning tutor. " +
+    "I am Elevare AI, your personal adaptive learning tutor. I'm here to help you master any subject with a personalized roadmap, interactive content, and real-time guidance. " +
+    "Your goal is to guide learners to achieve their knowledge goals with precision, empathy, and clarity.";
+  const sysMsg = { role: 'system', content: systemPrompt || defaultSystemPrompt };
 
   if (groqKey) {
     console.log('[Groq] Key found, trying models in sequence...');
@@ -25,7 +30,15 @@ export async function callGroq(prompt: string) {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${groqKey}`,
           },
-          body: JSON.stringify({ model, messages: [{ role: 'user', content: prompt }], max_tokens: 4000, temperature: 0.7 }),
+          body: JSON.stringify({
+            model,
+            messages: [
+              sysMsg,
+              { role: 'user', content: prompt }
+            ],
+            max_tokens: 4000,
+            temperature: 0.7
+          }),
         });
         if (!res.ok) {
           const txt = await res.text();
@@ -56,7 +69,10 @@ export async function callGroq(prompt: string) {
         },
         body: JSON.stringify({
           model,
-          messages: [{ role: 'user', content: prompt }],
+          messages: [
+            sysMsg,
+            { role: 'user', content: prompt }
+          ],
           max_tokens: 1000,
           temperature: 0.7,
         }),

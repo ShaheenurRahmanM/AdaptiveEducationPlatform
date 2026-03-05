@@ -26,6 +26,7 @@ export default function App() {
   const [token, setToken] = useState<string | null>(localStorage.getItem('token'))
   const [userEmail, setUserEmail] = useState<string | null>(localStorage.getItem('email'))
   const [userName, setUserName] = useState<string | null>(localStorage.getItem('name'))
+  const [isAdmin, setIsAdmin] = useState<boolean>(localStorage.getItem('isAdmin') === 'true')
   const [currentPlanId, setCurrentPlanId] = useState<number | null>(null)
   const [currentDayNumber, setCurrentDayNumber] = useState(1)
   const [totalDays, setTotalDays] = useState(7)
@@ -43,7 +44,9 @@ export default function App() {
   useEffect(() => {
     const storedPage = localStorage.getItem('lastPage') as Page
     if (token) {
-      if (storedPage && storedPage !== 'auth' && storedPage !== 'landing') {
+      if (isAdmin) {
+        setPage('admin')
+      } else if (storedPage && storedPage !== 'auth' && storedPage !== 'landing' && storedPage !== 'admin') {
         setPage(storedPage)
       } else {
         setPage('dashboard')
@@ -51,26 +54,34 @@ export default function App() {
     } else {
       setPage('landing')
     }
-  }, [token])
+  }, [token, isAdmin])
 
   useEffect(() => {
     localStorage.setItem('lastPage', page)
   }, [page])
 
-  const handleLogin = (t: string, email: string, name?: string) => {
-    setToken(t)
-    setUserEmail(email)
-    setUserName(name || '')
-    localStorage.setItem('token', t)
-    localStorage.setItem('email', email)
-    if (name) localStorage.setItem('name', name)
-    setPage('dashboard')
-    addToast(`Welcome back, ${name || 'Explorer'}!`)
-  }
+  const handleLogin = (t: string, email: string, name?: string, isAdminValue?: boolean) => {
+    setToken(t);
+    setUserEmail(email);
+    setUserName(name || '');
+    setIsAdmin(isAdminValue || false);
+    localStorage.setItem('token', t);
+    localStorage.setItem('email', email);
+    if (name) localStorage.setItem('name', name);
+    localStorage.setItem('isAdmin', String(isAdminValue || false));
+    // Redirect based on role
+    if (isAdminValue) {
+      setPage('admin');
+    } else {
+      setPage('dashboard');
+    }
+    addToast(`Welcome back, ${name || 'Explorer'}!`);
+  };
 
   const handleLogout = () => {
     setToken(null)
     setUserEmail(null)
+    setIsAdmin(false)
     localStorage.clear()
     setPage('landing')
     addToast("Signed out successfully", "info")
@@ -83,12 +94,13 @@ export default function App() {
   }
 
   // Sidebar / Nav items
-  const navItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: <Layout size={20} />, page: 'dashboard' as Page },
-    { id: 'tutor', label: 'AI Tutor', icon: <MessageCircle size={20} />, page: 'ai-tutor' as Page },
-    { id: 'profile', label: 'Profile', icon: <User size={20} />, page: 'profile' as Page },
-    { id: 'admin', label: 'Admin', icon: <Shield size={20} />, page: 'admin' as Page }
-  ]
+  const navItems = isAdmin
+    ? [{ id: 'admin', label: 'Admin', icon: <Shield size={20} />, page: 'admin' as Page }]
+    : [
+      { id: 'dashboard', label: 'Dashboard', icon: <Layout size={20} />, page: 'dashboard' as Page },
+      { id: 'tutor', label: 'AI Tutor', icon: <MessageCircle size={20} />, page: 'ai-tutor' as Page },
+      { id: 'profile', label: 'Profile', icon: <User size={20} />, page: 'profile' as Page },
+    ];
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -126,14 +138,14 @@ export default function App() {
         </AnimatePresence>
       </div>
 
-      {page !== 'landing' && page !== 'auth' && (
+      {page !== 'landing' && page !== 'auth' && page !== 'admin' && (
         <nav style={{ background: 'white', borderBottom: '1px solid #edf2f7', padding: '0 40px', height: '72px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, zIndex: 1000 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '40px' }}>
             <div
               style={{ fontSize: '22px', fontWeight: 900, color: '#023047', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '10px' }}
               onClick={() => setPage('dashboard')}
             >
-              <div style={{ background: '#219EBC', width: '32px', height: '32px', borderRadius: '10px' }} />
+              <img src="/logo.png" alt="Elevare Logo" style={{ width: '32px', height: '32px', borderRadius: '8px', objectFit: 'cover' }} />
               Elevare
             </div>
             <div style={{ display: 'flex', gap: '8px' }}>
@@ -193,6 +205,7 @@ export default function App() {
             planId={currentPlanId}
             onDaySelect={navigateToDay}
             onStartAssessment={() => setPage('assessment')}
+            onBack={() => setPage('dashboard')}
           />
         )}
         {page === 'assessment' && token && currentPlanId && (
@@ -221,13 +234,15 @@ export default function App() {
         )}
         {page === 'ai-tutor' && token && <AITutorPage token={token} />}
         {page === 'profile' && token && <ProfilePage token={token} onLogout={handleLogout} />}
-        {page === 'admin' && token && <AdminDashboard token={token} onBack={() => setPage('dashboard')} />}
+        {page === 'admin' && token && isAdmin && <AdminDashboard token={token} onLogout={handleLogout} />}
       </main>
 
       <style>{`
         .btn-primary { background: #023047; color: white; border: none; padding: 12px 24px; borderRadius: 12px; fontWeight: 700; cursor: pointer; transition: all 0.2s; }
         .btn-primary:hover { background: #054a6d; transform: translateY(-1px); }
         .btn-secondary { background: white; color: #64748b; border: 1px solid #e2e8f0; padding: 12px 24px; borderRadius: 12px; fontWeight: 700; cursor: pointer; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .spin-anim { animation: spin 1s linear infinite; }
       `}</style>
     </div>
   )

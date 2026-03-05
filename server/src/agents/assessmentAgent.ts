@@ -30,7 +30,7 @@ export async function generateAssessment(
     Requirements:
     1. **Fairness**: Ensure all questions are culturally neutral and free from demographic bias.
     2. **Interpretability**: For every question, include a detailed explanation of WHY the correct answer is correct.
-    3. **Diversity**: Include 5 deep Multiple Choice Questions and 2 short-answer (open-ended) conceptual problems.
+    3. **Diversity**: Include exactly 8 deep Multiple Choice Questions (mcq) and 2 typing/short-answer (open-ended) conceptual problems.
     4. **Adaptivity**: If the model insights show weakness in a sub-topic, include more questions on that area.
 
     Output format: JSON only.
@@ -60,5 +60,48 @@ export async function generateAssessment(
       title: `Assessment for ${topic}`,
       questions: []
     };
+  }
+}
+
+/**
+ * Evaluates learner answers using a hybrid approach:
+ * - MCQs: Exact match
+ * - Open-ended: AI-driven conceptual evaluation
+ */
+export async function evaluateAssessmentAnswers(
+  questions: AssessmentQuestion[],
+  userAnswers: { questionIndex: number, answer: string }[]
+): Promise<{ score: number, basis: string }> {
+  const evaluationPrompt = `
+    You are an AI Proctor. Evaluate a learner's performance on an assessment.
+    
+    Questions and Correct Answers:
+    ${JSON.stringify(questions, null, 2)}
+    
+    Learner's Submissions:
+    ${JSON.stringify(userAnswers, null, 2)}
+    
+    Task:
+    1. For 'mcq' types, verify if the answer matches exactly.
+    2. For 'open-ended' types, evaluate if the learner demonstrates conceptual mastery, even if the phrasing differs.
+    3. Calculate a final score (0-100).
+    4. Provide a constructive summary of their performance.
+    
+    Output format: JSON only.
+    {
+      "score": 85,
+      "basis": "Detailed explanation of the marking..."
+    }
+  `;
+
+  try {
+    const response = await callGroq(evaluationPrompt);
+    const jsonMatch = response.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error("Could not parse evaluation JSON");
+    return JSON.parse(jsonMatch[0]);
+  } catch (error) {
+    console.error("[AssessmentAgent] Evaluation Error:", error);
+    // Fallback logic
+    return { score: 0, basis: "Evaluation failed." };
   }
 }

@@ -22,9 +22,10 @@ interface PlanViewPageProps {
   planId: number
   onDaySelect: (dayNumber: number, totalDays: number) => void
   onStartAssessment: () => void
+  onBack: () => void
 }
 
-export default function PlanViewPage({ token, planId, onDaySelect, onStartAssessment }: PlanViewPageProps) {
+export default function PlanViewPage({ token, planId, onDaySelect, onStartAssessment, onBack }: PlanViewPageProps) {
   const [plan, setPlan] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -49,8 +50,8 @@ export default function PlanViewPage({ token, planId, onDaySelect, onStartAssess
   const stats = useMemo(() => {
     if (!plan) return { total: 0, completed: 0, progress: 0, estimatedDate: '' }
     const total = plan.days
-    const completed = (plan.dayContents || []).filter((d: any) => d.theory && d.theory.trim().length > 10).length
-    const progress = Math.round((completed / total) * 100)
+    const completed = (plan.dayContents || []).filter((d: any) => d.completed).length
+    const progress = plan.completed ? 100 : Math.round((completed / total) * 100)
 
     // Estimated completion date (1 day per remaining day)
     const remainingDays = total - completed
@@ -64,7 +65,7 @@ export default function PlanViewPage({ token, planId, onDaySelect, onStartAssess
   const filteredDays = useMemo(() => {
     if (!plan) return []
     return plan.dayContents.filter((dc: any) => {
-      const isCompleted = dc.theory && dc.theory.trim().length > 10
+      const isCompleted = dc.completed
       if (filter === 'all') return true
       if (filter === 'remaining') return !isCompleted
       if (filter === 'completed') return isCompleted
@@ -103,7 +104,7 @@ export default function PlanViewPage({ token, planId, onDaySelect, onStartAssess
 
         {/* Breadcrumb / Back */}
         <button
-          onClick={() => window.history.back()}
+          onClick={onBack}
           style={{ background: 'none', border: 'none', color: '#64748b', display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '24px', cursor: 'pointer', fontWeight: 600, fontSize: '14px' }}
         >
           <ArrowLeft size={16} /> Back to Dashboard
@@ -192,8 +193,8 @@ export default function PlanViewPage({ token, planId, onDaySelect, onStartAssess
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
             {filteredDays.map((dc: any, index: number) => {
-              const isCompleted = dc.theory && dc.theory.trim().length > 10
-              const isCurrent = !isCompleted && (index === 0 || (filteredDays[index - 1] && (filteredDays[index - 1].theory && filteredDays[index - 1].theory.trim().length > 10)))
+              const isCompleted = dc.completed
+              const isCurrent = !isCompleted && (index === 0 || (filteredDays[index - 1] && filteredDays[index - 1].completed))
 
               return (
                 <motion.div

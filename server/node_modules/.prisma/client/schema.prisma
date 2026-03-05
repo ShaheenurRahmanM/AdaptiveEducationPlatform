@@ -12,6 +12,7 @@ model User {
   email        String        @unique
   password     String
   name         String?
+  isAdmin      Boolean       @default(false)
   plans        Plan[]
   learnerModel LearnerModel?
   createdAt    DateTime      @default(now())
@@ -23,6 +24,7 @@ model Plan {
   userId      Int
   topic       String
   days        Int
+  skillLevel  String       @default("Intermediate")
   createdAt   DateTime     @default(now())
   dayContents DayContent[]
   assessments Assessment[]
@@ -39,6 +41,7 @@ model DayContent {
   mcq       String
   practice  String
   links     String?
+  notes     String?   @default("")
   completed Boolean  @default(false)
   createdAt DateTime @default(now())
 }

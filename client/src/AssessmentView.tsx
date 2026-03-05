@@ -71,11 +71,57 @@ export default function AssessmentView({ token, planId, onComplete, onClose }: A
     const q = questions[currentQuestion]
 
     if (result) {
+        const passed = result.passed !== undefined ? result.passed : result.score >= 60
+
+        if (!passed) {
+            return (
+                <div style={{ padding: '40px', maxWidth: '600px', margin: '0 auto', textAlign: 'center' }}>
+                    <div style={{ width: 80, height: 80, background: '#fef2f2', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 24px' }}>
+                        <XCircle size={48} color="#ef4444" />
+                    </div>
+                    <h2 style={{ fontSize: '28px', fontWeight: 800, color: '#023047', marginBottom: '12px' }}>Assessment Not Passed</h2>
+                    <div style={{ fontSize: '52px', fontWeight: 900, color: '#ef4444', marginBottom: '8px' }}>{result.score}%</div>
+                    <p style={{ color: '#64748b', marginBottom: '8px' }}>{result.interpretableBasis}</p>
+
+                    <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', padding: '16px 24px', borderRadius: '16px', marginBottom: '32px', textAlign: 'left' }}>
+                        <p style={{ fontSize: '14px', color: '#92400e', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <Info size={16} /> Minimum 60% required to complete this course.
+                        </p>
+                    </div>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                        <button
+                            onClick={() => {
+                                setResult(null)
+                                setAnswers({})
+                                setCurrentQuestion(0)
+                                setAssessment(null)
+                                setLoading(true)
+                                generatePlanAssessment(token, planId).then(data => {
+                                    setAssessment(data)
+                                    setLoading(false)
+                                }).catch(() => setLoading(false))
+                            }}
+                            style={{ width: '100%', padding: '16px', borderRadius: '16px', background: 'var(--primary)', color: 'white', border: 'none', fontWeight: 700, cursor: 'pointer', fontSize: '16px' }}
+                        >
+                            🔄 Retake Assessment
+                        </button>
+                        <button
+                            onClick={onClose}
+                            style={{ width: '100%', padding: '16px', borderRadius: '16px', background: '#f1f5f9', color: '#64748b', border: 'none', fontWeight: 700, cursor: 'pointer' }}
+                        >
+                            ← Back to Course
+                        </button>
+                    </div>
+                </div>
+            )
+        }
+
         return (
             <div style={{ padding: '40px', maxWidth: '600px', margin: '0 auto', textAlign: 'center' }}>
                 <Trophy size={80} color="#ffb703" style={{ marginBottom: '24px' }} />
-                <h2 style={{ fontSize: '32px', fontWeight: 800, marginBottom: '12px' }}>Assessment Complete</h2>
-                <div style={{ fontSize: '48px', fontWeight: 900, color: 'var(--primary)', marginBottom: '8px' }}>{result.score}%</div>
+                <h2 style={{ fontSize: '32px', fontWeight: 800, marginBottom: '8px' }}>Course Mastered! 🎉</h2>
+                <div style={{ fontSize: '48px', fontWeight: 900, color: '#22c55e', marginBottom: '8px' }}>{result.score}%</div>
                 <p style={{ color: 'var(--text-muted)', marginBottom: '32px' }}>{result.interpretableBasis}</p>
 
                 <div style={{ background: '#f8fafc', padding: '24px', borderRadius: '24px', textAlign: 'left', marginBottom: '32px' }}>

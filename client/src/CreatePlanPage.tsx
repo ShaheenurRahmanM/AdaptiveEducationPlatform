@@ -9,7 +9,8 @@ import {
   AlertCircle,
   CheckCircle2,
   Zap,
-  BarChart
+  BarChart,
+  Edit2
 } from 'lucide-react'
 import { createPlan } from './api'
 
@@ -29,11 +30,14 @@ const TOPIC_CHIPS = [
 
 export default function CreatePlanPage({ token, onPlanCreated }: CreatePlanPageProps) {
   const [topic, setTopic] = useState('')
-  const [days, setDays] = useState(7)
+  const [days, setDays] = useState<number | 'custom'>(7)
+  const [customDays, setCustomDays] = useState('21')
   const [skillLevel, setSkillLevel] = useState('Intermediate')
   const [loading, setLoading] = useState(false)
   const [loadingStep, setLoadingStep] = useState(0)
   const [error, setError] = useState('')
+
+  const effectiveDays = days === 'custom' ? parseInt(customDays) || 7 : days
 
   const loadingSteps = [
     "Analyzing your learning goals...",
@@ -48,6 +52,10 @@ export default function CreatePlanPage({ token, onPlanCreated }: CreatePlanPageP
       setError('Please enter a topic to learn.')
       return
     }
+    if (effectiveDays < 7 || effectiveDays > 365) {
+      setError('Duration must be between 7 and 365 days.')
+      return
+    }
     setError('')
     setLoading(true)
 
@@ -57,9 +65,9 @@ export default function CreatePlanPage({ token, onPlanCreated }: CreatePlanPageP
     }, 2000)
 
     try {
-      const res = await createPlan(token, topic, days, skillLevel)
+      const res = await createPlan(token, topic, effectiveDays, skillLevel)
       clearInterval(stepInterval)
-      onPlanCreated(res.planId, days)
+      onPlanCreated(res.planId, effectiveDays)
     } catch (err: any) {
       clearInterval(stepInterval)
       setError(err.message)
@@ -189,7 +197,7 @@ export default function CreatePlanPage({ token, onPlanCreated }: CreatePlanPageP
                     <Clock size={18} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
                     <select
                       value={days}
-                      onChange={(e) => setDays(Number(e.target.value))}
+                      onChange={(e) => setDays(e.target.value === 'custom' ? 'custom' : Number(e.target.value))}
                       style={{
                         width: '100%',
                         padding: '14px 16px 14px 48px',
@@ -205,8 +213,37 @@ export default function CreatePlanPage({ token, onPlanCreated }: CreatePlanPageP
                       <option value={7}>7 Days (Crash Course)</option>
                       <option value={14}>14 Days (Standard)</option>
                       <option value={30}>30 Days (Deep Dive)</option>
+                      <option value="custom">Custom Duration</option>
                     </select>
+                    <div style={{ position: 'absolute', right: '16px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', pointerEvents: 'none' }}>
+                      <Edit2 size={16} />
+                    </div>
                   </div>
+                  {days === 'custom' && (
+                    <div style={{ marginTop: '12px', position: 'relative' }}>
+                      <input
+                        type="number"
+                        min={7}
+                        max={365}
+                        value={customDays}
+                        onChange={(e) => setCustomDays(e.target.value)}
+                        placeholder="Enter 7 - 365 days"
+                        style={{
+                          width: '100%',
+                          padding: '14px 16px',
+                          borderRadius: '16px',
+                          border: '2px solid #219EBC',
+                          fontSize: '15px',
+                          outline: 'none',
+                          background: 'white',
+                          boxSizing: 'border-box',
+                          textAlign: 'left'
+                        }}
+                        className="create-input"
+                      />
+                      <span style={{ position: 'absolute', right: '16px', top: '50%', transform: 'translateY(-50%)', fontSize: '13px', color: '#219EBC', fontWeight: 600 }}>days</span>
+                    </div>
+                  )}
                 </div>
                 <div>
                   <label style={{ display: 'block', fontSize: '14px', fontWeight: 700, color: '#023047', marginBottom: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>

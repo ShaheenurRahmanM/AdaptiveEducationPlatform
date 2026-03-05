@@ -3,47 +3,52 @@ import { PrismaClient } from '@prisma/client';
 import { generateRoadmap } from '../agents/planner';
 import { generateDayContent } from '../agents/contentGenerator';
 import { analyzeLearnerProgress } from '../agents/learnerModelAgent';
-import { generateAssessment } from '../agents/assessmentAgent';
+import { generateAssessment, evaluateAssessmentAnswers } from '../agents/assessmentAgent';
 
 const prisma = new PrismaClient();
 const router = express.Router();
 
 import { authMiddleware } from '../middleware/auth';
 
+export async function createPlanService(userId: number, topic: string, days: number, skillLevel?: string) {
+  // 1. Fetch Learner Model for context
+  const model = await prisma.learnerModel.findUnique({ where: { userId } });
+  const insights = model ? `Strengths: ${model.strengths}, Weaknesses: ${model.weaknesses}, Conceptual Gaps: ${model.conceptualGaps}` : '';
+
+  console.log(`[PlansService] Creating plan: topic="${topic}", days=${days}, userId=${userId}`);
+  const roadmap = await generateRoadmap(topic, days, skillLevel || 'Intermediate', insights);
+
+  const plan = await prisma.plan.create({
+    data: { userId, topic, days, skillLevel: skillLevel || 'Intermediate' },
+  });
+
+  const dayItems = roadmap.slice(0, days).map((item, idx) => ({
+    planId: plan.id,
+    dayNumber: item.dayNumber || idx + 1,
+    title: item.title,
+    theory: '',
+    mcq: '',
+    practice: '',
+    links: '',
+    completed: false
+  }));
+
+  for (const item of dayItems) {
+    await prisma.dayContent.create({ data: item });
+  }
+
+  return plan;
+}
+
 router.post('/', authMiddleware, async (req, res) => {
   const { topic, days, skillLevel } = req.body;
   const userId = (req as any).user.userId;
 
   try {
-    // 1. Fetch Learner Model for context
-    const model = await prisma.learnerModel.findUnique({ where: { userId } });
-    const insights = model ? `Strengths: ${model.strengths}, Weaknesses: ${model.weaknesses}, Conceptual Gaps: ${model.conceptualGaps}` : '';
-
-    console.log(`[Plans] Creating plan with insights: topic="${topic}", days=${days}`);
-    const roadmap = await generateRoadmap(topic, days, skillLevel, insights);
-
-    const plan = await prisma.plan.create({
-      data: { userId, topic, days },
-    });
-
-    const dayItems = roadmap.slice(0, days).map((item, idx) => ({
-      planId: plan.id,
-      dayNumber: item.dayNumber || idx + 1,
-      title: item.title,
-      theory: '',
-      mcq: '',
-      practice: '',
-      links: ''
-    }));
-
-    const createdDays = [];
-    for (const item of dayItems) {
-      const d = await prisma.dayContent.create({ data: item });
-      createdDays.push(d);
-    }
-
+    const plan = await createPlanService(userId, topic, Number(days), skillLevel);
     res.json({ planId: plan.id });
   } catch (err: any) {
+    console.error('[PlansRoute] Error:', err);
     res.status(500).send({ error: err.message || 'Failed to create plan' });
   }
 });
@@ -75,81 +80,18 @@ router.put('/:planId', authMiddleware, async (req, res) => {
 router.delete('/:planId', authMiddleware, async (req, res) => {
   const planId = Number(req.params.planId);
   try {
+    // Delete all dependent records first
     await prisma.dayContent.deleteMany({ where: { planId } });
+    await prisma.assessment.deleteMany({ where: { planId } });
+
+    // Finally delete the plan
     await prisma.plan.delete({ where: { id: planId } });
     res.json({ ok: true });
   } catch (err: any) {
+    console.error('[DeletePlan] Error:', err);
     res.status(500).send({ error: err.message || 'Failed to delete plan' });
   }
 });
-
-router.get('/:planId', authMiddleware, async (req, res) => {
-  const planId = Number(req.params.planId);
-  try {
-    const plan = await prisma.plan.findUnique({ where: { id: planId }, include: { dayContents: true } });
-    if (!plan) { res.status(404).send({ error: 'plan not found' }); return; }
-    res.json(plan);
-  } catch (err: any) {
-    res.status(500).send({ error: err.message || 'Failed to get plan' });
-  }
-});
-
-router.get('/:planId/day/:dayNumber', authMiddleware, async (req, res) => {
-  const planId = Number(req.params.planId);
-  const dayNumber = Number(req.params.dayNumber);
-  try {
-    const entry = await prisma.dayContent.findFirst({ where: { planId, dayNumber } });
-    if (!entry) return res.status(404).send({ error: 'day not found' });
-
-    // Check if content is already generated AND looks valid (not raw JSON/broken)
-    const isValid = entry.theory &&
-      entry.theory.length > 100 &&
-      !entry.theory.trim().startsWith('{') &&
-      !entry.theory.trim().startsWith('```json');
-
-    if (isValid) return res.json(entry);
-
-    // generate content
-    console.log(`[DayContent] Fetching day ${dayNumber} for plan ${planId}`);
-    const planRecord = await prisma.plan.findUnique({ where: { id: planId } });
-    const topic = planRecord?.topic || 'Topic';
-    const generated = await generateDayContent(topic, entry.title, dayNumber);
-    console.log(`[DayContent] Generated content, updating DB...`);
-    const updated = await prisma.dayContent.update({
-      where: { id: entry.id },
-      data: {
-        theory: typeof generated.theory === 'string' ? generated.theory : String(generated.theory || ''),
-        mcq: JSON.stringify(Array.isArray(generated.mcq) ? generated.mcq : []),
-        practice: JSON.stringify(Array.isArray(generated.practice) ? generated.practice : []),
-        links: JSON.stringify(Array.isArray(generated.links) ? generated.links : []),
-      }
-    });
-    res.json(updated);
-  } catch (err: any) {
-    console.error(`[DayContent] Error fetching day ${dayNumber}:`, err?.message);
-    res.status(500).send({ error: err.message || 'Failed to generate content' });
-  }
-});
-
-router.post('/:planId/feedback', authMiddleware, async (req, res) => {
-  const planId = Number(req.params.planId);
-  const { dayNumber, struggled } = req.body;
-  if (struggled) {
-    // create additional practice day by inserting a new DayContent after dayNumber
-    const plan = await prisma.plan.findUnique({ where: { id: planId }, include: { dayContents: true } });
-    if (!plan) return res.status(404).send({ error: 'plan not found' });
-    const maxDay = Math.max(...plan.dayContents.map((d) => d.dayNumber));
-    const newDay = maxDay + 1;
-    const created = await prisma.dayContent.create({ data: { planId, dayNumber: newDay, title: `Extra practice for day ${dayNumber}`, theory: '', mcq: '', practice: '', links: '' } });
-    return res.json({ created });
-  }
-  res.json({ ok: true });
-});
-
-// --- Learner Model & Assessment Routes ---
-
-import { generateMotivationNudge } from '../agents/motivationAgent';
-import { detectSkillGaps } from '../agents/skillGapAgent';
 
 router.get('/model', authMiddleware, async (req, res) => {
   const userId = (req as any).user.userId;
@@ -202,6 +144,92 @@ router.get('/model', authMiddleware, async (req, res) => {
     res.status(500).send({ error: 'Failed to get model: ' + err.message });
   }
 });
+
+router.get('/:planId', authMiddleware, async (req, res) => {
+  const planId = Number(req.params.planId);
+  try {
+    const plan = await prisma.plan.findUnique({ where: { id: planId }, include: { dayContents: true } });
+    if (!plan) { res.status(404).send({ error: 'plan not found' }); return; }
+    res.json(plan);
+  } catch (err: any) {
+    res.status(500).send({ error: err.message || 'Failed to get plan' });
+  }
+});
+
+router.get('/:planId/day/:dayNumber', authMiddleware, async (req, res) => {
+  const planId = Number(req.params.planId);
+  const dayNumber = Number(req.params.dayNumber);
+  try {
+    const entry = await prisma.dayContent.findFirst({ where: { planId, dayNumber } });
+    if (!entry) return res.status(404).send({ error: 'day not found' });
+
+    // Check if content is already generated AND looks valid (not raw JSON/broken)
+    const isValid = entry.theory &&
+      entry.theory.length > 100 &&
+      !entry.theory.trim().startsWith('{') &&
+      !entry.theory.trim().startsWith('```json');
+
+    if (isValid) return res.json(entry);
+
+    // generate content
+    console.log(`[DayContent] Fetching day ${dayNumber} for plan ${planId}`);
+    const planRecord = await prisma.plan.findUnique({ where: { id: planId } });
+    const topic = planRecord?.topic || 'Topic';
+    const skillLevel = planRecord?.skillLevel || 'Intermediate';
+    const generated = await generateDayContent(topic, entry.title, dayNumber, skillLevel);
+    console.log(`[DayContent] Generated content, updating DB...`);
+    const updated = await prisma.dayContent.update({
+      where: { id: entry.id },
+      data: {
+        theory: typeof generated.theory === 'string' ? generated.theory : String(generated.theory || ''),
+        mcq: JSON.stringify(Array.isArray(generated.mcq) ? generated.mcq : []),
+        practice: JSON.stringify(Array.isArray(generated.practice) ? generated.practice : []),
+        links: JSON.stringify(Array.isArray(generated.links) ? generated.links : []),
+      }
+    });
+    res.json(updated);
+  } catch (err: any) {
+    console.error(`[DayContent] Error fetching day ${dayNumber}:`, err?.message);
+    res.status(500).send({ error: err.message || 'Failed to generate content' });
+  }
+});
+
+router.put('/:planId/day/:dayNumber/notes', authMiddleware, async (req, res) => {
+  const planId = Number(req.params.planId);
+  const dayNumber = Number(req.params.dayNumber);
+  const { notes } = req.body;
+  try {
+    await prisma.dayContent.updateMany({
+      where: { planId, dayNumber },
+      data: { notes }
+    });
+    res.json({ ok: true });
+  } catch (err: any) {
+    res.status(500).send({ error: 'Failed to save notes' });
+  }
+});
+
+router.post('/:planId/feedback', authMiddleware, async (req, res) => {
+  const planId = Number(req.params.planId);
+  const { dayNumber, struggled } = req.body;
+  if (struggled) {
+    // create additional practice day by inserting a new DayContent after dayNumber
+    const plan = await prisma.plan.findUnique({ where: { id: planId }, include: { dayContents: true } });
+    if (!plan) return res.status(404).send({ error: 'plan not found' });
+    const maxDay = Math.max(...plan.dayContents.map((d) => d.dayNumber));
+    const newDay = maxDay + 1;
+    const created = await prisma.dayContent.create({ data: { planId, dayNumber: newDay, title: `Extra practice for day ${dayNumber}`, theory: '', mcq: '', practice: '', links: '' } });
+    return res.json({ created });
+  }
+  res.json({ ok: true });
+});
+
+// --- Learner Model & Assessment Routes ---
+
+import { generateMotivationNudge } from '../agents/motivationAgent';
+import { detectSkillGaps } from '../agents/skillGapAgent';
+
+
 
 router.post('/:planId/complete-day', authMiddleware, async (req, res) => {
   const planId = Number(req.params.planId);
@@ -310,30 +338,29 @@ router.post('/assessment/:assessmentId/submit', authMiddleware, async (req, res)
     if (!assessment) return res.status(404).send({ error: 'Assessment not found' });
 
     const questions = JSON.parse(assessment.questions);
-    let correctCount = 0;
 
-    questions.forEach((q: any, idx: number) => {
-      const userAnswer = answers.find((a: any) => a.questionIndex === idx)?.answer;
-      if (userAnswer === q.correctAnswer) correctCount++;
-    });
-
-    const score = Math.round((correctCount / questions.length) * 100);
+    // Use AI-driven evaluation for fair marking
+    const { score, basis } = await evaluateAssessmentAnswers(questions, answers);
+    const passed = score >= 60;
 
     const updated = await prisma.assessment.update({
       where: { id: assessmentId },
       data: {
         score,
         completed: true,
-        interpretableBasis: `You answered ${correctCount} out of ${questions.length} questions correctly.`
+        interpretableBasis: basis
       }
     });
 
-    await prisma.plan.update({
-      where: { id: assessment.planId },
-      data: { completed: true }
-    });
+    // Only mark the plan as completed if the learner passed (≥ 60%)
+    if (passed) {
+      await prisma.plan.update({
+        where: { id: assessment.planId },
+        data: { completed: true }
+      });
+    }
 
-    res.json(updated);
+    res.json({ ...updated, passed });
   } catch (err: any) {
     res.status(500).send({ error: 'Failed to submit assessment' });
   }

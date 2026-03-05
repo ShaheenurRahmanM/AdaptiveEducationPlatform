@@ -16,7 +16,7 @@ import {
 import { login, register } from './api'
 
 interface AuthProps {
-  onLogin: (token: string, email: string, name?: string) => void
+  onLogin: (token: string, email: string, name?: string, isAdminValue?: boolean) => void
 }
 
 export default function AuthPage({ onLogin }: AuthProps) {
@@ -77,7 +77,7 @@ export default function AuthPage({ onLogin }: AuthProps) {
       if (res.name) localStorage.setItem('userName', res.name)
       if (res.email) localStorage.setItem('userEmail', res.email)
 
-      onLogin(res.token, res.email, res.name)
+      onLogin(res.token, res.email, res.name, res.isAdmin)
     } catch (err: any) {
       setError(err.message)
     } finally {
@@ -119,7 +119,8 @@ export default function AuthPage({ onLogin }: AuthProps) {
           transition={{ duration: 0.6 }}
         >
           <div style={{ fontSize: '32px', fontWeight: 900, color: '#00d4ff', marginBottom: '40px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-            ✨ ELEVARE
+            <img src="/logo.png" alt="Logo" style={{ width: '40px', height: '40px', borderRadius: '12px' }} />
+            <span>ELEVARE</span>
           </div>
           <h2 style={{ fontSize: '48px', fontWeight: 800, marginBottom: '24px', lineHeight: 1.2 }}>
             Your Intelligent <br /> Learning Workspace

@@ -73,7 +73,14 @@ export default function LearnerInsights({ token }: LearnerInsightsProps) {
                     </div>
                     <div style={{ background: '#f8fafc', padding: '24px', borderRadius: '24px', border: '1px solid #edf2f7', textAlign: 'center' }}>
                         <div style={{ color: '#48bb78', marginBottom: '8px', display: 'flex', justifyContent: 'center' }}><Target size={24} /></div>
-                        <div style={{ fontSize: '32px', fontWeight: 800, color: '#023047' }}>{JSON.parse(model?.achievements || '[]').length}</div>
+                        <div style={{ fontSize: '32px', fontWeight: 800, color: '#023047' }}>
+                            {(() => {
+                                try {
+                                    const achs = typeof model?.achievements === 'string' ? JSON.parse(model.achievements) : (model?.achievements || []);
+                                    return Array.isArray(achs) ? achs.length : 0;
+                                } catch (e) { return 0; }
+                            })()}
+                        </div>
                         <div style={{ fontSize: '10px', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Badges</div>
                     </div>
                 </div>
@@ -115,15 +122,21 @@ export default function LearnerInsights({ token }: LearnerInsightsProps) {
                 </motion.div>
             </div>
 
-            {JSON.parse(model?.achievements || '[]').length > 0 && (
-                <div style={{ display: 'flex', gap: '12px', overflowX: 'auto', padding: '4px' }}>
-                    {JSON.parse(model.achievements).map((ach: string, i: number) => (
-                        <div key={i} style={{ flexShrink: 0, padding: '12px 20px', borderRadius: '16px', background: 'linear-gradient(135deg, #ffb703 0%, #fb8500 100%)', color: 'white', fontWeight: 700, fontSize: '14px', boxShadow: '0 4px 12px rgba(251, 133, 0, 0.2)' }}>
-                            🏆 {ach}
+            {(() => {
+                try {
+                    const achs = typeof model?.achievements === 'string' ? JSON.parse(model.achievements) : (model?.achievements || []);
+                    if (!Array.isArray(achs) || achs.length === 0) return null;
+                    return (
+                        <div style={{ display: 'flex', gap: '12px', overflowX: 'auto', padding: '4px' }}>
+                            {achs.map((ach: string, i: number) => (
+                                <div key={i} style={{ flexShrink: 0, padding: '12px 20px', borderRadius: '16px', background: 'linear-gradient(135deg, #ffb703 0%, #fb8500 100%)', color: 'white', fontWeight: 700, fontSize: '14px', boxShadow: '0 4px 12px rgba(251, 133, 0, 0.2)' }}>
+                                    🏆 {ach}
+                                </div>
+                            ))}
                         </div>
-                    ))}
-                </div>
-            )}
+                    );
+                } catch (e) { return null; }
+            })()}
 
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} style={{ background: 'linear-gradient(135deg, #023047 0%, #0d47a1 100%)', padding: '32px', borderRadius: '32px', color: 'white' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>

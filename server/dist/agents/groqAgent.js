@@ -7,41 +7,47 @@ exports.callGroq = callGroq;
 const node_fetch_1 = __importDefault(require("node-fetch"));
 const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const OPENAI_API_URL = 'https://api.openai.com/v1/chat/completions';
-// Try multiple Groq models in case some are decommissioned
-const AVAILABLE_MODELS = ['llama-3.2-90b-vision-preview', 'llama-3.2-11b-vision-preview', 'llama-3.1-8b-instant'];
+// Current reliable Groq models (verified Feb 2026)
+const AVAILABLE_MODELS = ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'llama3-8b-8192', 'gemma2-9b-it'];
 /**
- * callGroq: attempt to generate model output using Groq; if GROQ key is missing
- * but OPENAI_API_KEY is present, fall back to OpenAI. If neither is present
- * return a mock response and log a helpful message.
+ * callGroq: Try Groq models in sequence; fall back to OpenAI then mock.
  */
 async function callGroq(prompt) {
     const groqKey = process.env.GROQ_API_KEY;
     const openaiKey = process.env.OPENAI_API_KEY;
     if (groqKey) {
-        const model = process.env.GROQ_MODEL || AVAILABLE_MODELS[0];
-        try {
-            const res = await (0, node_fetch_1.default)(GROQ_API_URL, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: `Bearer ${groqKey}`,
-                },
-                body: JSON.stringify({ model, messages: [{ role: 'user', content: prompt }], max_tokens: 1000, temperature: 0.7 }),
-            });
-            if (!res.ok) {
-                const txt = await res.text();
-                console.error(`Groq error with model ${model}: ${res.status}`, txt);
-                throw new Error(`Groq error: ${res.status}`);
+        console.log('[Groq] Key found, trying models in sequence...');
+        // Try each model in the list until one works
+        for (const model of AVAILABLE_MODELS) {
+            try {
+                console.log(`[Groq] Trying model: ${model}`);
+                const res = await (0, node_fetch_1.default)(GROQ_API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${groqKey}`,
+                    },
+                    body: JSON.stringify({ model, messages: [{ role: 'user', content: prompt }], max_tokens: 4000, temperature: 0.7 }),
+                });
+                if (!res.ok) {
+                    const txt = await res.text();
+                    console.warn(`[Groq] ${model} returned ${res.status}, trying next...`);
+                    continue; // try next model
+                }
+                const body = await res.json();
+                const content = body?.choices?.[0]?.message?.content;
+                console.log(`[Groq] ${model} success! Response length: ${content?.length}`);
+                return content || JSON.stringify(body);
             }
-            const body = await res.json();
-            return body?.choices?.[0]?.message?.content || JSON.stringify(body);
+            catch (err) {
+                console.warn(`[Groq] ${model} failed: ${err?.message}, trying next...`);
+                continue; // try next model
+            }
         }
-        catch (err) {
-            console.error('Groq API call failed:', err);
-            // fall through to try OpenAI if available
-        }
+        console.warn('[Groq] All models failed, falling back to OpenAI or mock');
     }
     if (openaiKey) {
+        console.log('[OpenAI] Trying OpenAI...');
         try {
             const model = process.env.OPENAI_MODEL || 'gpt-3.5-turbo';
             const res = await (0, node_fetch_1.default)(OPENAI_API_URL, {
@@ -59,14 +65,16 @@ async function callGroq(prompt) {
             });
             if (!res.ok) {
                 const txt = await res.text();
-                console.error(`OpenAI error: ${res.status}`, txt);
+                console.error(`[OpenAI] HTTP ${res.status}:`, txt.substring(0, 200));
                 throw new Error(`OpenAI error: ${res.status}`);
             }
             const body = await res.json();
-            return body?.choices?.[0]?.message?.content || JSON.stringify(body);
+            const content = body?.choices?.[0]?.message?.content;
+            console.log('[OpenAI] Success! Response length:', content?.length);
+            return content || JSON.stringify(body);
         }
         catch (err) {
-            console.error('OpenAI API call failed:', err);
+            console.error('[OpenAI] API call failed:', err?.message);
         }
     }
     const noKeyMsg = 'No GROQ_API_KEY or OPENAI_API_KEY provided.';
