@@ -17,7 +17,7 @@ import {
   Search,
   Target
 } from 'lucide-react'
-import { aiTutorChat } from './api'
+import { askAITutor } from './api'
 
 interface Message {
   id: string
@@ -78,11 +78,11 @@ export default function AITutorPage({ token }: { token?: string }) {
     setLoading(true)
 
     try {
-      const result = await aiTutorChat(token, text)
+      const result = await askAITutor(token, text)
       const botMsg: Message = {
         id: (Date.now() + 1).toString(),
         from: 'bot',
-        text: String(result?.reply || 'No response from tutor.'),
+        text: String(result || 'No response from tutor.'),
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       }
       setMessages(prev => [...prev, botMsg])

@@ -6,11 +6,26 @@ const OPENAI_API_URL = 'https://api.openai.com/v1/chat/completions';
 // Current reliable Groq models (verified Feb 2026)
 const AVAILABLE_MODELS = ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'llama3-8b-8192', 'gemma2-9b-it'];
 
+let keyIndex = 0;
+
 /**
  * callGroq: Try Groq models in sequence; fall back to OpenAI then mock.
  */
 export async function callGroq(prompt: string, systemPrompt?: string) {
-  const groqKey = process.env.GROQ_API_KEY;
+  const allGroqKeys = [
+    process.env.GROQ_API_KEY,
+    process.env.GROQ_API_KEY_1,
+    process.env.GROQ_API_KEY_2,
+    process.env.GROQ_API_KEY_3
+  ]
+    .filter(Boolean)
+    .map(k => k!.trim().replace(/^["']|["']$/g, '').trim())
+    .filter(k => k.startsWith('gsk_')) as string[];
+
+  // Round-Robin: Start from the next key in the list
+  const groqKeys = [...allGroqKeys.slice(keyIndex % allGroqKeys.length), ...allGroqKeys.slice(0, keyIndex % allGroqKeys.length)];
+  keyIndex++;
+
   const openaiKey = process.env.OPENAI_API_KEY;
 
   const defaultSystemPrompt = "You are Elevare AI, an advanced AI adaptive learning tutor. " +
@@ -18,43 +33,45 @@ export async function callGroq(prompt: string, systemPrompt?: string) {
     "Your goal is to guide learners to achieve their knowledge goals with precision, empathy, and clarity.";
   const sysMsg = { role: 'system', content: systemPrompt || defaultSystemPrompt };
 
-  if (groqKey) {
-    console.log('[Groq] Key found, trying models in sequence...');
-    // Try each model in the list until one works
-    for (const model of AVAILABLE_MODELS) {
-      try {
-        console.log(`[Groq] Trying model: ${model}`);
-        const res = await fetch(GROQ_API_URL, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${groqKey}`,
-          },
-          body: JSON.stringify({
-            model,
-            messages: [
-              sysMsg,
-              { role: 'user', content: prompt }
-            ],
-            max_tokens: 4000,
-            temperature: 0.7
-          }),
-        });
-        if (!res.ok) {
-          const txt = await res.text();
-          console.warn(`[Groq] ${model} returned ${res.status}, trying next...`);
+  if (groqKeys.length > 0) {
+    console.log(`[Groq] ${groqKeys.length} keys available. Round-robin rotation active...`);
+    for (const key of groqKeys) {
+      // Try each model in the list until one works
+      for (const model of AVAILABLE_MODELS) {
+        try {
+          console.log(`[Groq] Trying model: ${model} with key: ${key.substring(0, 10)}...`);
+          const res = await fetch(GROQ_API_URL, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${key}`,
+            },
+            body: JSON.stringify({
+              model,
+              messages: [
+                sysMsg,
+                { role: 'user', content: prompt }
+              ],
+              max_tokens: 8000,
+              temperature: 0.7
+            }),
+          });
+          if (!res.ok) {
+            const txt = await res.text();
+            console.warn(`[Groq] ${model} with key ${key.substring(0, 5)} returned ${res.status}, trying next...`);
+            continue; // try next model or key
+          }
+          const body = await res.json();
+          const content = body?.choices?.[0]?.message?.content;
+          console.log(`[Groq] ${model} success! Response length: ${content?.length}`);
+          return content || JSON.stringify(body);
+        } catch (err: any) {
+          console.warn(`[Groq] ${model} failed with key: ${err?.message}, trying next...`);
           continue; // try next model
         }
-        const body = await res.json();
-        const content = body?.choices?.[0]?.message?.content;
-        console.log(`[Groq] ${model} success! Response length: ${content?.length}`);
-        return content || JSON.stringify(body);
-      } catch (err: any) {
-        console.warn(`[Groq] ${model} failed: ${err?.message}, trying next...`);
-        continue; // try next model
       }
     }
-    console.warn('[Groq] All models failed, falling back to OpenAI or mock');
+    console.warn('[Groq] All keys and models failed, falling back to OpenAI or mock');
   }
 
   if (openaiKey) {
@@ -73,7 +90,7 @@ export async function callGroq(prompt: string, systemPrompt?: string) {
             sysMsg,
             { role: 'user', content: prompt }
           ],
-          max_tokens: 1000,
+          max_tokens: 4000,
           temperature: 0.7,
         }),
       });

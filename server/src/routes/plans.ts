@@ -11,30 +11,66 @@ const router = express.Router();
 import { authMiddleware } from '../middleware/auth';
 
 export async function createPlanService(userId: number, topic: string, days: number, skillLevel?: string) {
-  // 1. Fetch Learner Model for context
-  const model = await prisma.learnerModel.findUnique({ where: { userId } });
-  const insights = model ? `Strengths: ${model.strengths}, Weaknesses: ${model.weaknesses}, Conceptual Gaps: ${model.conceptualGaps}` : '';
+  const level = skillLevel || 'Intermediate';
+  console.log(`[PlansService] Creating plan: topic="${topic}", days=${days}, userId=${userId}, level=${level}`);
 
-  console.log(`[PlansService] Creating plan: topic="${topic}", days=${days}, userId=${userId}`);
-  const roadmap = await generateRoadmap(topic, days, skillLevel || 'Intermediate', insights);
-
-  const plan = await prisma.plan.create({
-    data: { userId, topic, days, skillLevel: skillLevel || 'Intermediate' },
+  // 1. Check for Cached Course Template (look for a plan with actual theory content)
+  const existingPlan = await prisma.plan.findFirst({
+    where: {
+      topic: { contains: topic }, // Use contains for broader matching
+      skillLevel: level,
+      dayContents: {
+        some: {
+          theory: { not: '' }
+        }
+      }
+    },
+    include: { dayContents: { orderBy: { dayNumber: 'asc' } } }
   });
 
-  const dayItems = roadmap.slice(0, days).map((item, idx) => ({
-    planId: plan.id,
-    dayNumber: item.dayNumber || idx + 1,
-    title: item.title,
-    theory: '',
-    mcq: '',
-    practice: '',
-    links: '',
-    completed: false
-  }));
+  const plan = await prisma.plan.create({
+    data: { userId, topic, days, skillLevel: level },
+  });
 
-  for (const item of dayItems) {
-    await prisma.dayContent.create({ data: item });
+  if (existingPlan && existingPlan.dayContents.length > 0) {
+    console.log(`[PlansService] Cache hit for topic "${topic}". Copying ${existingPlan.dayContents.length} days.`);
+    // Copy existing day contents
+    for (const item of existingPlan.dayContents.slice(0, days)) {
+      await prisma.dayContent.create({
+        data: {
+          planId: plan.id,
+          dayNumber: item.dayNumber,
+          title: item.title,
+          theory: item.theory,
+          mcq: item.mcq,
+          practice: item.practice,
+          links: item.links,
+          completed: false
+        }
+      });
+    }
+  } else {
+    console.log(`[PlansService] Cache miss for topic "${topic}". Generating via AI...`);
+    // 1. Fetch Learner Model for context
+    const model = await prisma.learnerModel.findUnique({ where: { userId } });
+    const insights = model ? `Strengths: ${model.strengths}, Weaknesses: ${model.weaknesses}, Conceptual Gaps: ${model.conceptualGaps}` : '';
+
+    const roadmap = await generateRoadmap(topic, days, level, insights);
+
+    const dayItems = roadmap.slice(0, days).map((item, idx) => ({
+      planId: plan.id,
+      dayNumber: item.dayNumber || idx + 1,
+      title: item.title,
+      theory: '',
+      mcq: '',
+      practice: '',
+      links: '',
+      completed: false
+    }));
+
+    for (const item of dayItems) {
+      await prisma.dayContent.create({ data: item });
+    }
   }
 
   return plan;
@@ -106,11 +142,17 @@ router.get('/model', authMiddleware, async (req, res) => {
     const lastActivity = new Date(model.lastActivity);
     const dayDiff = Math.floor((new Date().getTime() - lastActivity.getTime()) / (1000 * 3600 * 24));
 
+    const latestAssessment = await prisma.assessment.findFirst({
+      where: { plan: { userId } },
+      orderBy: { createdAt: 'desc' }
+    });
+    const recentScore = latestAssessment?.score ?? 0;
+
     const nudge = await generateMotivationNudge(
       user?.name?.split(' ')[0] || 'Learner',
       model.streak,
       dayDiff,
-      85 // Mocked for now, will pull from real assessment history later
+      recentScore
     );
 
     // 2. Proactive Skill Gap Detection (for the most recent plan)
@@ -163,31 +205,45 @@ router.get('/:planId/day/:dayNumber', authMiddleware, async (req, res) => {
     const entry = await prisma.dayContent.findFirst({ where: { planId, dayNumber } });
     if (!entry) return res.status(404).send({ error: 'day not found' });
 
-    // Check if content is already generated AND looks valid (not raw JSON/broken)
-    const isValid = entry.theory &&
-      entry.theory.length > 100 &&
-      !entry.theory.trim().startsWith('{') &&
-      !entry.theory.trim().startsWith('```json');
-
-    if (isValid) return res.json(entry);
-
     // generate content
     console.log(`[DayContent] Fetching day ${dayNumber} for plan ${planId}`);
     const planRecord = await prisma.plan.findUnique({ where: { id: planId } });
     const topic = planRecord?.topic || 'Topic';
     const skillLevel = planRecord?.skillLevel || 'Intermediate';
+
+    // Check if content is already generated AND looks valid
+    // Must: have substantial content, have ### markdown headers, not be raw JSON, not be HTML
+    const theoryHasHtml = (text: string) =>
+      /<(p|div|span|h[1-6]|br|li|ul|ol|pre|strong|em|b|i)\b/i.test(text);
+
+    const isValid = entry.theory &&
+      entry.theory.length > 300 &&
+      entry.theory.includes('### ') &&
+      !entry.theory.trim().startsWith('{') &&
+      !entry.theory.trim().startsWith('```json') &&
+      !theoryHasHtml(entry.theory); // Reject if HTML was stored by older code
+
+    if (isValid) return res.json({ ...entry, planTopic: topic });
+
     const generated = await generateDayContent(topic, entry.title, dayNumber, skillLevel);
     console.log(`[DayContent] Generated content, updating DB...`);
+
+    // Helper to ensure we don't double-stringify
+    const ensureString = (val: any) => typeof val === 'string' ? val : JSON.stringify(val || []);
+
     const updated = await prisma.dayContent.update({
       where: { id: entry.id },
       data: {
-        theory: typeof generated.theory === 'string' ? generated.theory : String(generated.theory || ''),
-        mcq: JSON.stringify(Array.isArray(generated.mcq) ? generated.mcq : []),
-        practice: JSON.stringify(Array.isArray(generated.practice) ? generated.practice : []),
-        links: JSON.stringify(Array.isArray(generated.links) ? generated.links : []),
+        theory: typeof generated.theory === 'string' ? generated.theory : JSON.stringify(generated.theory || ''),
+        mcq: ensureString(generated.mcq),
+        practice: ensureString(generated.practice),
+        links: ensureString(generated.links),
       }
     });
-    res.json(updated);
+    res.json({
+      ...updated,
+      planTopic: topic
+    });
   } catch (err: any) {
     console.error(`[DayContent] Error fetching day ${dayNumber}:`, err?.message);
     res.status(500).send({ error: err.message || 'Failed to generate content' });

@@ -27,10 +27,11 @@ export async function generateMotivationNudge(
 
     Task:
     Generate a short, punchy, and highly motivating "nudge" message.
+    - If this is a brand new user (streak 0, recentScore 0), welcome them warmly and encourage them to start their first lesson.
     - If streak is high (>3), celebrate it.
     - If user has been away (>2 days), use a gentle but firm "comeback" message.
-    - If recent score was low (<60), provide encouraging support.
-    - If recent score was high (>90), challenge them to keep the momentum.
+    - If recent score was low (<60), provide encouraging support and remind them that learning is a journey.
+    - If recent score was high (>80), congratulate them on their excellent performance (${recentScore}%) and challenge them to keep the momentum.
 
     Output format: JSON only.
     {

@@ -100,7 +100,7 @@ export async function sendFeedback(token: string, planId: number, dayNumber: num
   return res.json()
 }
 
-export async function aiTutorChat(token: string, message: string) {
+export async function askAITutor(token: string, message: string, context?: string) {
   const base = await ensureBaseUrl()
   const res = await fetch(`${base}/ai-tutor`, {
     method: 'POST',
@@ -108,10 +108,11 @@ export async function aiTutorChat(token: string, message: string) {
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${token}`
     },
-    body: JSON.stringify({ message })
+    body: JSON.stringify({ message, context })
   })
   if (!res.ok) throw new Error('Tutor communication failed')
-  return res.json()
+  const data = await res.json()
+  return data.reply || data.message || JSON.stringify(data)
 }
 export async function getLearnerModel(token: string) {
   const base = await ensureBaseUrl()

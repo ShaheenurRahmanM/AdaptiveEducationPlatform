@@ -22,6 +22,7 @@ interface AssessmentViewProps {
 export default function AssessmentView({ token, planId, onComplete, onClose }: AssessmentViewProps) {
     const [assessment, setAssessment] = useState<any>(null)
     const [loading, setLoading] = useState(true)
+    const [error, setError] = useState<string | null>(null)
     const [currentQuestion, setCurrentQuestion] = useState(0)
     const [answers, setAnswers] = useState<Record<number, string>>({})
     const [result, setResult] = useState<any>(null)
@@ -30,10 +31,12 @@ export default function AssessmentView({ token, planId, onComplete, onClose }: A
     useEffect(() => {
         const fetch = async () => {
             try {
+                setError(null)
                 const data = await generatePlanAssessment(token, planId)
                 setAssessment(data)
-            } catch (e) {
-                console.error(e)
+            } catch (e: any) {
+                console.error('[Assessment] Load failed:', e)
+                setError(e?.message || 'Failed to load assessment')
             } finally {
                 setLoading(false)
             }
@@ -50,8 +53,9 @@ export default function AssessmentView({ token, planId, onComplete, onClose }: A
             }))
             const data = await submitAssessment(token, assessment.id, formattedAnswers)
             setResult(data)
-        } catch (e) {
-            console.error(e)
+        } catch (e: any) {
+            console.error('[Assessment] Submit failed:', e)
+            setError(e?.message || 'Failed to submit assessment')
         } finally {
             setSubmitting(false)
         }
@@ -67,7 +71,60 @@ export default function AssessmentView({ token, planId, onComplete, onClose }: A
         </div>
     )
 
-    const questions = JSON.parse(assessment.questions)
+    if (error || !assessment) return (
+        <div style={{ padding: '60px', textAlign: 'center' }}>
+            <XCircle size={48} color="#ef4444" style={{ marginBottom: '16px' }} />
+            <h3 style={{ color: '#023047', marginBottom: '12px' }}>Assessment Unavailable</h3>
+            <p style={{ color: '#64748b', marginBottom: '24px' }}>{error || 'Could not load assessment. Please try again.'}</p>
+            <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+                <button
+                    onClick={() => { setLoading(true); setError(null); setAssessment(null); generatePlanAssessment(token, planId).then(d => setAssessment(d)).catch(e => setError(e?.message)).finally(() => setLoading(false)) }}
+                    style={{ padding: '12px 24px', borderRadius: '12px', background: 'var(--primary)', color: 'white', border: 'none', fontWeight: 700, cursor: 'pointer' }}
+                >
+                    🔄 Try Again
+                </button>
+                <button onClick={onClose} style={{ padding: '12px 24px', borderRadius: '12px', background: '#f1f5f9', color: '#64748b', border: 'none', fontWeight: 700, cursor: 'pointer' }}>
+                    ← Back
+                </button>
+            </div>
+        </div>
+    )
+
+    let questions: any[] = []
+    try {
+        const raw = assessment.questions
+        questions = typeof raw === 'string' ? JSON.parse(raw) : (Array.isArray(raw) ? raw : [])
+    } catch (e) {
+        console.error('[Assessment] Failed to parse questions JSON:', e)
+        return (
+            <div style={{ padding: '60px', textAlign: 'center' }}>
+                <XCircle size={48} color="#ef4444" style={{ marginBottom: '16px' }} />
+                <h3 style={{ color: '#023047', marginBottom: '12px' }}>Questions Could Not Load</h3>
+                <p style={{ color: '#64748b', marginBottom: '24px' }}>The assessment data is malformed. Please generate a new one.</p>
+                <button
+                    onClick={() => { setLoading(true); setError(null); setAssessment(null); generatePlanAssessment(token, planId).then(d => setAssessment(d)).catch(e => setError(e?.message)).finally(() => setLoading(false)) }}
+                    style={{ padding: '12px 24px', borderRadius: '12px', background: 'var(--primary)', color: 'white', border: 'none', fontWeight: 700, cursor: 'pointer' }}
+                >
+                    🔄 Generate New Assessment
+                </button>
+            </div>
+        )
+    }
+
+    if (questions.length === 0) return (
+        <div style={{ padding: '60px', textAlign: 'center' }}>
+            <HelpCircle size={48} color="#219EBC" style={{ marginBottom: '16px' }} />
+            <h3 style={{ color: '#023047', marginBottom: '12px' }}>No Questions Available</h3>
+            <p style={{ color: '#64748b', marginBottom: '24px' }}>The assessment has no questions. Please generate a new one.</p>
+            <button
+                onClick={() => { setLoading(true); setAssessment(null); generatePlanAssessment(token, planId).then(d => setAssessment(d)).catch(e => setError(e?.message)).finally(() => setLoading(false)) }}
+                style={{ padding: '12px 24px', borderRadius: '12px', background: 'var(--primary)', color: 'white', border: 'none', fontWeight: 700, cursor: 'pointer' }}
+            >
+                🔄 Regenerate Assessment
+            </button>
+        </div>
+    )
+
     const q = questions[currentQuestion]
 
     if (result) {

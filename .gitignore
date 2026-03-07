@@ -56,3 +56,6 @@ jest-results.json
 *.swo
 *.tmp
 *.temp
+
+server/.env
+server/.env.example
