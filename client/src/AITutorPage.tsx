@@ -30,7 +30,9 @@ const SUGGESTIONS = [
   "Explain React Hooks like I'm five",
   "How to stay consistent with learning?",
   "Give me a challenge for day 5",
-  "Summarize my learning progress"
+  "Summarize my learning progress",
+  "How to debug an infinite loop?",
+  "Best practices for Clean Code"
 ]
 
 export default function AITutorPage({ token }: { token?: string }) {

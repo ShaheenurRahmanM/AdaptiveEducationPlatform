@@ -1,4 +1,4 @@
-const API_BASE = 'http://localhost:4000/api'
+const API_BASE = 'http://localhost:8000/api'
 
 async function ensureBaseUrl() {
   return API_BASE
@@ -35,7 +35,7 @@ export async function getProfile(token: string) {
   return res.json()
 }
 
-export async function createPlan(token: string, topic: string, days: number, skillLevel: string = 'Intermediate') {
+export async function createPlan(token: string, topic: string, days: number, skillLevel: string = 'Intermediate', learningStyle: string = 'standard') {
   const base = await ensureBaseUrl()
   const res = await fetch(`${base}/plan`, {
     method: 'POST',
@@ -43,7 +43,7 @@ export async function createPlan(token: string, topic: string, days: number, ski
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${token}`
     },
-    body: JSON.stringify({ topic, days, skillLevel })
+    body: JSON.stringify({ topic, days, skillLevel, learningStyle })
   })
   if (!res.ok) throw new Error(`Create plan failed: ${res.status}`)
   return res.json()
@@ -102,7 +102,7 @@ export async function sendFeedback(token: string, planId: number, dayNumber: num
 
 export async function askAITutor(token: string, message: string, context?: string) {
   const base = await ensureBaseUrl()
-  const res = await fetch(`${base}/ai-tutor`, {
+  const res = await fetch(`${base}/ai-tutor/chat`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

@@ -15,7 +15,9 @@ import {
   LayoutGrid,
   List,
   Target,
-  ArrowRight
+  ArrowRight,
+  Zap,
+  Award
 } from 'lucide-react'
 import { getPlans, deletePlan } from './api'
 
@@ -100,7 +102,9 @@ export default function Dashboard({ token, userName, onViewPlan, onCreatePlan }:
     const total = plans.length
     const completed = plans.filter(p => p.completed).length
     const streak = model?.streak || 0
-    return { total, completed, active: total - completed, streak }
+    const level = model?.level || 1
+    const xp = model?.xp || 0
+    return { total, completed, active: total - completed, streak, level, xp }
   }, [plans, model])
 
   const continuePlan = useMemo(() => {
@@ -141,8 +145,8 @@ export default function Dashboard({ token, userName, onViewPlan, onCreatePlan }:
           </motion.button>
         </div>
 
-        {/* AI Motivation Nudge */}
-        {model?.motivation && (
+        {/* AI Motivation Nudge & Recommendations */}
+        {model && (
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -157,38 +161,88 @@ export default function Dashboard({ token, userName, onViewPlan, onCreatePlan }:
               boxShadow: '0 20px 40px rgba(33, 158, 188, 0.2)'
             }}
           >
-            <div style={{ position: 'relative', zIndex: 1 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
-                <div style={{ background: 'rgba(255,255,255,0.2)', padding: '10px', borderRadius: '12px' }}>
-                  <Target size={24} />
+            <div style={{ position: 'relative', zIndex: 1, display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '32px' }}>
+              <div style={{ flex: 1, minWidth: '300px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
+                  <div style={{ background: 'rgba(255,255,255,0.2)', padding: '10px', borderRadius: '12px' }}>
+                    <Target size={24} />
+                  </div>
+                  <span style={{ fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.1em', fontSize: '13px', opacity: 0.9 }}>
+                    AI Learning Coach
+                  </span>
                 </div>
-                <span style={{ fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.1em', fontSize: '13px', opacity: 0.9 }}>
-                  AI Learning Coach
-                </span>
+                <h2 style={{ fontSize: '28px', fontWeight: 800, marginBottom: '20px', maxWidth: '800px', lineHeight: 1.3 }}>
+                  "{model.motivation || 'Keep up the momentum! You are doing great.'}"
+                </h2>
+                {model.recommendedNext && (
+                  <div style={{ background: 'rgba(255,255,255,0.1)', padding: '16px 24px', borderRadius: '16px', marginBottom: '24px', border: '1px solid rgba(255,255,255,0.2)' }}>
+                    <div style={{ fontSize: '13px', fontWeight: 700, textTransform: 'uppercase', opacity: 0.8, marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <Zap size={16} /> Recommended Next Topic
+                    </div>
+                    <div style={{ fontSize: '18px', fontWeight: 800 }}>{model.recommendedNext}</div>
+                  </div>
+                )}
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => continuePlan && onViewPlan(continuePlan.id)}
+                  style={{
+                    background: 'white',
+                    color: '#023047',
+                    padding: '14px 28px',
+                    borderRadius: '16px',
+                    border: 'none',
+                    fontWeight: 800,
+                    fontSize: '15px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Continue Journey <ArrowRight size={18} />
+                </motion.button>
               </div>
-              <h2 style={{ fontSize: '28px', fontWeight: 800, marginBottom: '20px', maxWidth: '800px', lineHeight: 1.3 }}>
-                "{model.motivation.message}"
-              </h2>
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => continuePlan && onViewPlan(continuePlan.id)}
-                style={{
-                  background: 'white',
-                  color: '#023047',
-                  padding: '14px 28px',
-                  borderRadius: '16px',
-                  border: 'none',
-                  fontWeight: 800,
-                  fontSize: '15px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '10px',
-                  cursor: 'pointer'
-                }}
-              >
-                {model.motivation.actionLabel || 'Continue Journey'} <ArrowRight size={18} />
-              </motion.button>
+
+              {/* Gamification Stats */}
+              <div style={{ background: 'rgba(0,0,0,0.25)', padding: '24px', borderRadius: '24px', width: '280px', backdropFilter: 'blur(20px)', border: '1px solid rgba(255,255,255,0.15)', boxShadow: '0 8px 32px rgba(0,0,0,0.3)' }}>
+                <div style={{ textAlign: 'center', marginBottom: '24px' }}>
+                  <div style={{ fontSize: '12px', textTransform: 'uppercase', fontWeight: 900, color: '#ffb703', letterSpacing: '0.2em', marginBottom: '4px' }}>Rank Level</div>
+                  <div style={{ fontSize: '56px', fontWeight: 900, lineHeight: 1, color: 'white', textShadow: '0 0 20px rgba(255,183,3,0.5)' }}>{stats.level}</div>
+                </div>
+                <div style={{ marginBottom: '20px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', fontWeight: 800, marginBottom: '10px', color: 'rgba(255,255,255,0.9)' }}>
+                    <span>XP PROGRESS</span>
+                    <span>{stats.xp} / {stats.level * 1000}</span>
+                  </div>
+                  <div style={{ width: '100%', height: '12px', background: 'rgba(255,255,255,0.1)', borderRadius: '10px', overflow: 'hidden', padding: '2px' }}>
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${Math.min(100, (stats.xp / (stats.level * 1000)) * 100)}%` }}
+                      style={{ 
+                        height: '100%', 
+                        background: 'linear-gradient(90deg, #ffb703 0%, #fb8500 100%)', 
+                        borderRadius: '10px',
+                        boxShadow: '0 0 10px rgba(255,183,3,0.8)'
+                      }}
+                    />
+                  </div>
+                </div>
+                
+                {/* Achievement Quick View */}
+                {model.achievements && JSON.parse(model.achievements).length > 0 && (
+                  <div style={{ borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '16px' }}>
+                    <div style={{ fontSize: '11px', fontWeight: 800, color: 'rgba(255,255,255,0.6)', textTransform: 'uppercase', marginBottom: '12px', letterSpacing: '0.1em' }}>Recent Achievements</div>
+                    <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', paddingBottom: '4px' }}>
+                      {JSON.parse(model.achievements).slice(-3).map((ach: string, i: number) => (
+                        <div key={i} title={ach} style={{ background: 'rgba(255,255,255,0.1)', width: '36px', height: '36px', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                          <Award size={18} color="#ffb703" />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
             {/* Abstract Background Shapes */}
             <div style={{ position: 'absolute', right: '-40px', bottom: '-40px', width: '240px', height: '240px', background: 'rgba(255,255,255,0.05)', borderRadius: '50%' }}></div>
@@ -353,6 +407,21 @@ export default function Dashboard({ token, userName, onViewPlan, onCreatePlan }:
                         letterSpacing: '0.05em'
                       }}>
                         {p.completed ? 'Mastered' : 'In Progress'}
+                      </div>
+                      <div style={{
+                        background: '#f1f5f9',
+                        color: '#64748b',
+                        padding: '6px 14px',
+                        borderRadius: '100px',
+                        fontSize: '11px',
+                        fontWeight: 800,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.05em',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '6px'
+                      }}>
+                        <Zap size={12} /> {p.learningStyle || 'standard'}
                       </div>
                       <button
                         onClick={(e) => handleDelete(e, p.id)}

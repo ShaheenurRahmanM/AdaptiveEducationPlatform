@@ -7,10 +7,14 @@ import {
   BrainCircuit,
   ChevronRight,
   AlertCircle,
-  CheckCircle2,
-  Zap,
   BarChart,
-  Edit2
+  Edit2,
+  Gamepad2,
+  BookOpen,
+  Puzzle,
+  Eye,
+  Mic,
+  GraduationCap
 } from 'lucide-react'
 import { createPlan } from './api'
 
@@ -25,7 +29,16 @@ const TOPIC_CHIPS = [
   "Machine Learning Basics",
   "Tailwind CSS Layouts",
   "Node.js Backend Dev",
-  "UI/UX Design Principles"
+  "UI/UX Design"
+]
+
+const LEARNING_STYLES = [
+  { id: 'standard', title: 'Standard', icon: <GraduationCap size={24} />, desc: 'Classic academic structure.' },
+  { id: 'game', title: 'Game Mode', icon: <Gamepad2 size={24} />, desc: 'Levels, XP, and boss battles.' },
+  { id: 'story', title: 'Story Mode', icon: <BookOpen size={24} />, desc: 'Narrative-driven journey.' },
+  { id: 'puzzle', title: 'Puzzle Mode', icon: <Puzzle size={24} />, desc: 'Learn through solving mysteries.' },
+  { id: 'visual', title: 'Visual Mode', icon: <Eye size={24} />, desc: 'Diagrams and flowcharts.' },
+  { id: 'podcast', title: 'Podcast Style', icon: <Mic size={24} />, desc: 'Conversational reading.' }
 ]
 
 export default function CreatePlanPage({ token, onPlanCreated }: CreatePlanPageProps) {
@@ -33,6 +46,7 @@ export default function CreatePlanPage({ token, onPlanCreated }: CreatePlanPageP
   const [days, setDays] = useState<number | 'custom'>(7)
   const [customDays, setCustomDays] = useState('21')
   const [skillLevel, setSkillLevel] = useState('Intermediate')
+  const [learningStyle, setLearningStyle] = useState('standard')
   const [loading, setLoading] = useState(false)
   const [loadingStep, setLoadingStep] = useState(0)
   const [error, setError] = useState('')
@@ -41,9 +55,9 @@ export default function CreatePlanPage({ token, onPlanCreated }: CreatePlanPageP
 
   const loadingSteps = [
     "Analyzing your learning goals...",
-    "Curating high-quality resources...",
+    "Adapting to your preferred style...",
     "Structuring your daily roadmap...",
-    "Generating interactive quizzes...",
+    "Finding the best video resources...",
     "Finalizing your personalized plan..."
   ]
 
@@ -59,13 +73,12 @@ export default function CreatePlanPage({ token, onPlanCreated }: CreatePlanPageP
     setError('')
     setLoading(true)
 
-    // Animate loading steps
     const stepInterval = setInterval(() => {
       setLoadingStep(prev => (prev < loadingSteps.length - 1 ? prev + 1 : prev))
     }, 2000)
 
     try {
-      const res = await createPlan(token, topic, effectiveDays, skillLevel)
+      const res = await createPlan(token, topic, effectiveDays, skillLevel, learningStyle)
       clearInterval(stepInterval)
       onPlanCreated(res.planId, effectiveDays)
     } catch (err: any) {
@@ -89,7 +102,7 @@ export default function CreatePlanPage({ token, onPlanCreated }: CreatePlanPageP
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         style={{
-          maxWidth: '680px',
+          maxWidth: '800px',
           width: '100%',
           background: 'white',
           borderRadius: '32px',
@@ -124,7 +137,7 @@ export default function CreatePlanPage({ token, onPlanCreated }: CreatePlanPageP
                   What's your next goal?
                 </h2>
                 <p style={{ color: '#64748b', fontSize: '16px' }}>
-                  Our AI will architect a custom curriculum tailored to your needs.
+                  Our AI will architect a custom curriculum tailored to your unique style.
                 </p>
               </div>
 
@@ -161,7 +174,8 @@ export default function CreatePlanPage({ token, onPlanCreated }: CreatePlanPageP
                     fontSize: '16px',
                     outline: 'none',
                     transition: 'all 0.2s ease',
-                    marginBottom: '16px'
+                    marginBottom: '16px',
+                    boxSizing: 'border-box'
                   }}
                   className="create-input"
                 />
@@ -188,7 +202,7 @@ export default function CreatePlanPage({ token, onPlanCreated }: CreatePlanPageP
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px', marginBottom: '40px' }}>
+              <div style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '24px', marginBottom: '40px', display: 'grid' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '14px', fontWeight: 700, color: '#023047', marginBottom: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                     Course Duration
@@ -207,7 +221,8 @@ export default function CreatePlanPage({ token, onPlanCreated }: CreatePlanPageP
                         outline: 'none',
                         appearance: 'none',
                         background: 'white',
-                        cursor: 'pointer'
+                        cursor: 'pointer',
+                        boxSizing: 'border-box'
                       }}
                     >
                       <option value={7}>7 Days (Crash Course)</option>
@@ -263,7 +278,8 @@ export default function CreatePlanPage({ token, onPlanCreated }: CreatePlanPageP
                         outline: 'none',
                         appearance: 'none',
                         background: 'white',
-                        cursor: 'pointer'
+                        cursor: 'pointer',
+                        boxSizing: 'border-box'
                       }}
                     >
                       <option value="Beginner">Beginner</option>
@@ -274,17 +290,62 @@ export default function CreatePlanPage({ token, onPlanCreated }: CreatePlanPageP
                 </div>
               </div>
 
+              {/* Learning Style Selector */}
+              <div style={{ marginBottom: '40px' }}>
+                <label style={{ display: 'block', fontSize: '14px', fontWeight: 700, color: '#023047', marginBottom: '16px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  Learning Style
+                </label>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
+                  {LEARNING_STYLES.map(style => (
+                    <motion.div
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      key={style.id}
+                      onClick={() => setLearningStyle(style.id)}
+                      style={{
+                        padding: '20px',
+                        borderRadius: '20px',
+                        border: `2px solid ${learningStyle === style.id ? '#219EBC' : '#e2e8f0'}`,
+                        background: learningStyle === style.id ? '#F0F9FB' : 'white',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        textAlign: 'center',
+                        gap: '12px',
+                        boxShadow: learningStyle === style.id ? '0 4px 12px rgba(33, 158, 188, 0.15)' : 'none'
+                      }}
+                    >
+                      <div style={{ 
+                        color: learningStyle === style.id ? '#219EBC' : '#94a3b8',
+                        background: learningStyle === style.id ? 'white' : '#f8fafc',
+                        padding: '12px',
+                        borderRadius: '16px',
+                        boxShadow: learningStyle === style.id ? '0 2px 8px rgba(0,0,0,0.05)' : 'none'
+                      }}>
+                        {style.icon}
+                      </div>
+                      <div>
+                        <div style={{ fontWeight: 800, fontSize: '15px', color: '#023047', marginBottom: '4px' }}>{style.title}</div>
+                        <div style={{ fontSize: '12px', color: '#64748b', lineHeight: 1.4 }}>{style.desc}</div>
+                      </div>
+                    </motion.div>
+                  ))}
+                </div>
+              </div>
+
               <button
                 onClick={handleCreate}
                 disabled={!topic.trim()}
                 style={{
                   width: '100%',
-                  padding: '18px',
-                  borderRadius: '16px',
-                  background: !topic.trim() ? '#cbd5e0' : '#023047',
+                  padding: '20px',
+                  borderRadius: '20px',
+                  background: !topic.trim() ? '#cbd5e0' : 'linear-gradient(135deg, #023047 0%, #219EBC 100%)',
                   color: 'white',
                   fontSize: '18px',
-                  fontWeight: 700,
+                  fontWeight: 800,
                   border: 'none',
                   cursor: !topic.trim() ? 'not-allowed' : 'pointer',
                   display: 'flex',
@@ -292,11 +353,11 @@ export default function CreatePlanPage({ token, onPlanCreated }: CreatePlanPageP
                   justifyContent: 'center',
                   gap: '12px',
                   transition: 'all 0.3s ease',
-                  boxShadow: !topic.trim() ? 'none' : '0 10px 20px rgba(2, 48, 71, 0.15)'
+                  boxShadow: !topic.trim() ? 'none' : '0 10px 30px rgba(33, 158, 188, 0.3)'
                 }}
                 className="btn-generate"
               >
-                Generate Plan <ChevronRight size={20} />
+                Generate Personalized Plan <ChevronRight size={20} />
               </button>
             </motion.div>
           ) : (
@@ -333,33 +394,34 @@ export default function CreatePlanPage({ token, onPlanCreated }: CreatePlanPageP
                 </div>
               </div>
 
-              <h3 style={{ fontSize: '24px', fontWeight: 800, color: '#023047', marginBottom: '16px' }}>
+              <h3 style={{ fontSize: '28px', fontWeight: 800, color: '#023047', marginBottom: '16px' }}>
                 Crafting Your Roadmap
               </h3>
 
-              <div style={{ maxWidth: '300px', margin: '0 auto' }}>
+              <div style={{ maxWidth: '400px', margin: '0 auto' }}>
                 <AnimatePresence mode="wait">
                   <motion.p
                     key={loadingStep}
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -10 }}
-                    style={{ color: '#64748b', fontSize: '15px', height: '40px' }}
+                    style={{ color: '#64748b', fontSize: '18px', height: '40px', fontWeight: 500 }}
                   >
                     {loadingSteps[loadingStep]}
                   </motion.p>
                 </AnimatePresence>
               </div>
 
-              <div style={{ marginTop: '40px', display: 'flex', justifyContent: 'center', gap: '8px' }}>
+              <div style={{ marginTop: '50px', display: 'flex', justifyContent: 'center', gap: '10px' }}>
                 {loadingSteps.map((_, i) => (
                   <motion.div
                     key={i}
                     animate={{
-                      scale: i === loadingStep ? 1.2 : 1,
-                      background: i <= loadingStep ? '#219EBC' : '#e2e8f0'
+                      scale: i === loadingStep ? 1.3 : 1,
+                      background: i <= loadingStep ? '#219EBC' : '#e2e8f0',
+                      opacity: Math.max(0.3, 1 - Math.abs(i - loadingStep) * 0.2)
                     }}
-                    style={{ width: '8px', height: '8px', borderRadius: '50%' }}
+                    style={{ width: '10px', height: '10px', borderRadius: '50%' }}
                   />
                 ))}
               </div>
@@ -375,7 +437,7 @@ export default function CreatePlanPage({ token, onPlanCreated }: CreatePlanPageP
         }
         .btn-generate:hover:not(:disabled) {
           transform: translateY(-2px);
-          box-shadow: 0 15px 30px rgba(2, 48, 71, 0.25) !important;
+          box-shadow: 0 15px 40px rgba(33, 158, 188, 0.4) !important;
         }
       `}</style>
     </div>

@@ -12,6 +12,7 @@ import ProfilePage from './ProfilePage'
 import AssessmentView from './AssessmentView'
 
 import AdminDashboard from './AdminDashboard'
+import ErrorBoundary from './components/ErrorBoundary'
 
 type Page = 'landing' | 'auth' | 'dashboard' | 'create' | 'view' | 'day' | 'ai-tutor' | 'profile' | 'assessment' | 'admin'
 
@@ -40,6 +41,14 @@ export default function App() {
       setToasts(prev => prev.filter(t => t.id !== id))
     }, 4000)
   }
+
+  useEffect(() => {
+    // Remove the initial HTML loader once React mounts
+    const loader = document.getElementById('initial-loader');
+    if (loader) {
+      setTimeout(() => loader.remove(), 500); // small delay for smooth transition
+    }
+  }, []);
 
   useEffect(() => {
     const storedPage = localStorage.getItem('lastPage') as Page
@@ -103,147 +112,149 @@ export default function App() {
     ];
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <ErrorBoundary>
+      <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
 
-      {/* Toast Overlay */}
-      <div style={{ position: 'fixed', top: '24px', right: '24px', zIndex: 9999, display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        <AnimatePresence>
-          {toasts.map(toast => (
-            <motion.div
-              key={toast.id}
-              initial={{ opacity: 0, x: 50, scale: 0.9 }}
-              animate={{ opacity: 1, x: 0, scale: 1 }}
-              exit={{ opacity: 0, x: 20, scale: 0.9 }}
-              style={{
-                background: toast.type === 'error' ? '#ef4444' : '#023047',
-                color: 'white',
-                padding: '16px 24px',
-                borderRadius: '16px',
-                boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '12px',
-                minWidth: '280px'
-              }}
-            >
-              <div style={{ flex: 1, fontWeight: 600, fontSize: '14px' }}>{toast.message}</div>
-              <button
-                onClick={() => setToasts(prev => prev.filter(t => t.id !== toast.id))}
-                style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.6)', cursor: 'pointer' }}
+        {/* Toast Overlay */}
+        <div style={{ position: 'fixed', top: '24px', right: '24px', zIndex: 9999, display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <AnimatePresence>
+            {toasts.map(toast => (
+              <motion.div
+                key={toast.id}
+                initial={{ opacity: 0, x: 50, scale: 0.9 }}
+                animate={{ opacity: 1, x: 0, scale: 1 }}
+                exit={{ opacity: 0, x: 20, scale: 0.9 }}
+                style={{
+                  background: toast.type === 'error' ? '#ef4444' : '#023047',
+                  color: 'white',
+                  padding: '16px 24px',
+                  borderRadius: '16px',
+                  boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '12px',
+                  minWidth: '280px'
+                }}
               >
-                <X size={16} />
-              </button>
-            </motion.div>
-          ))}
-        </AnimatePresence>
-      </div>
-
-      {page !== 'landing' && page !== 'auth' && page !== 'admin' && (
-        <nav style={{ background: 'white', borderBottom: '1px solid #edf2f7', padding: '0 40px', height: '72px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, zIndex: 1000 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '40px' }}>
-            <div
-              style={{ fontSize: '22px', fontWeight: 900, color: '#023047', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '10px' }}
-              onClick={() => setPage('dashboard')}
-            >
-              <img src="/logo.png" alt="Elevare Logo" style={{ width: '32px', height: '32px', borderRadius: '8px', objectFit: 'cover' }} />
-              Elevare
-            </div>
-            <div style={{ display: 'flex', gap: '8px' }}>
-              {navItems.map(item => (
+                <div style={{ flex: 1, fontWeight: 600, fontSize: '14px' }}>{toast.message}</div>
                 <button
-                  key={item.id}
-                  onClick={() => setPage(item.page)}
-                  style={{
-                    display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 16px', borderRadius: '12px',
-                    background: page === item.page ? '#f1f5f9' : 'transparent',
-                    color: page === item.page ? '#023047' : '#64748b',
-                    border: 'none', fontWeight: 600, cursor: 'pointer', transition: 'all 0.2s'
-                  }}
+                  onClick={() => setToasts(prev => prev.filter(t => t.id !== toast.id))}
+                  style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.6)', cursor: 'pointer' }}
                 >
-                  {item.icon} {item.label}
+                  <X size={16} />
                 </button>
-              ))}
-            </div>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
-            <div style={{ width: '40px', height: '40px', background: '#f8fafc', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', border: '1px solid #edf2f7', cursor: 'pointer' }}>
-              <Bell size={20} />
-            </div>
-            <div
-              onClick={() => setPage('profile')}
-              style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '6px 6px 6px 16px', background: '#f8fafc', borderRadius: '100px', cursor: 'pointer', border: '1px solid #edf2f7' }}
-            >
-              <span style={{ fontSize: '14px', fontWeight: 700, color: '#023047' }}>{userName || 'User'}</span>
-              <div style={{ width: '32px', height: '32px', background: '#219EBC', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white' }}>
-                <User size={18} />
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        </div>
+
+        {page !== 'landing' && page !== 'auth' && page !== 'admin' && (
+          <nav style={{ background: 'white', borderBottom: '1px solid #edf2f7', padding: '0 40px', height: '72px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, zIndex: 1000 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '40px' }}>
+              <div
+                style={{ fontSize: '22px', fontWeight: 900, color: '#023047', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '10px' }}
+                onClick={() => setPage('dashboard')}
+              >
+                <img src="/logo.png" alt="Elevare Logo" style={{ width: '32px', height: '32px', borderRadius: '8px', objectFit: 'cover' }} />
+                Elevare
+              </div>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                {navItems.map(item => (
+                  <button
+                    key={item.id}
+                    onClick={() => setPage(item.page)}
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 16px', borderRadius: '12px',
+                      background: page === item.page ? '#f1f5f9' : 'transparent',
+                      color: page === item.page ? '#023047' : '#64748b',
+                      border: 'none', fontWeight: 600, cursor: 'pointer', transition: 'all 0.2s'
+                    }}
+                  >
+                    {item.icon} {item.label}
+                  </button>
+                ))}
               </div>
             </div>
-          </div>
-        </nav>
-      )}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
+              <div style={{ width: '40px', height: '40px', background: '#f8fafc', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', border: '1px solid #edf2f7', cursor: 'pointer' }}>
+                <Bell size={20} />
+              </div>
+              <div
+                onClick={() => setPage('profile')}
+                style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '6px 6px 6px 16px', background: '#f8fafc', borderRadius: '100px', cursor: 'pointer', border: '1px solid #edf2f7' }}
+              >
+                <span style={{ fontSize: '14px', fontWeight: 700, color: '#023047' }}>{userName || 'User'}</span>
+                <div style={{ width: '32px', height: '32px', background: '#219EBC', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white' }}>
+                  <User size={18} />
+                </div>
+              </div>
+            </div>
+          </nav>
+        )}
 
-      <main style={{ flex: 1 }}>
-        {page === 'landing' && <LandingPage onGetStarted={() => setPage('auth')} />}
-        {page === 'auth' && <AuthPage onLogin={handleLogin} />}
-        {page === 'dashboard' && token && (
-          <Dashboard
-            token={token}
-            userName={userName || 'Explorer'}
-            onViewPlan={(pid) => { setCurrentPlanId(pid); setPage('view'); }}
-            onCreatePlan={() => setPage('create')}
-          />
-        )}
-        {page === 'create' && token && (
-          <CreatePlanPage
-            token={token}
-            onPlanCreated={(id) => { setCurrentPlanId(id); setPage('view'); addToast("Curriculum generated successfully!"); }}
-          />
-        )}
-        {page === 'view' && token && currentPlanId && (
-          <PlanViewPage
-            token={token}
-            planId={currentPlanId}
-            onDaySelect={navigateToDay}
-            onStartAssessment={() => setPage('assessment')}
-            onBack={() => setPage('dashboard')}
-          />
-        )}
-        {page === 'assessment' && token && currentPlanId && (
-          <AssessmentView
-            token={token}
-            planId={currentPlanId}
-            onComplete={() => setPage('dashboard')}
-            onClose={() => setPage('view')}
-          />
-        )}
-        {page === 'day' && token && currentPlanId && (
-          <DayContentPage
-            token={token}
-            planId={currentPlanId}
-            dayNumber={currentDayNumber}
-            totalDays={totalDays}
-            onNext={() => {
-              if (currentDayNumber < totalDays) {
-                setCurrentDayNumber(currentDayNumber + 1);
-              } else {
-                setPage('view');
-              }
-            }}
-            onBack={() => setPage('view')}
-          />
-        )}
-        {page === 'ai-tutor' && token && <AITutorPage token={token} />}
-        {page === 'profile' && token && <ProfilePage token={token} onLogout={handleLogout} />}
-        {page === 'admin' && token && isAdmin && <AdminDashboard token={token} onLogout={handleLogout} />}
-      </main>
+        <main style={{ flex: 1 }}>
+          {page === 'landing' && <LandingPage onGetStarted={() => setPage('auth')} />}
+          {page === 'auth' && <AuthPage onLogin={handleLogin} />}
+          {page === 'dashboard' && token && (
+            <Dashboard
+              token={token}
+              userName={userName || 'Explorer'}
+              onViewPlan={(pid) => { setCurrentPlanId(pid); setPage('view'); }}
+              onCreatePlan={() => setPage('create')}
+            />
+          )}
+          {page === 'create' && token && (
+            <CreatePlanPage
+              token={token}
+              onPlanCreated={(id) => { setCurrentPlanId(id); setPage('view'); addToast("Curriculum generated successfully!"); }}
+            />
+          )}
+          {page === 'view' && token && currentPlanId && (
+            <PlanViewPage
+              token={token}
+              planId={currentPlanId}
+              onDaySelect={navigateToDay}
+              onStartAssessment={() => setPage('assessment')}
+              onBack={() => setPage('dashboard')}
+            />
+          )}
+          {page === 'assessment' && token && currentPlanId && (
+            <AssessmentView
+              token={token}
+              planId={currentPlanId}
+              onComplete={() => setPage('dashboard')}
+              onClose={() => setPage('view')}
+            />
+          )}
+          {page === 'day' && token && currentPlanId && (
+            <DayContentPage
+              token={token}
+              planId={currentPlanId}
+              dayNumber={currentDayNumber}
+              totalDays={totalDays}
+              onNext={() => {
+                if (currentDayNumber < totalDays) {
+                  setCurrentDayNumber(currentDayNumber + 1);
+                } else {
+                  setPage('view');
+                }
+              }}
+              onBack={() => setPage('view')}
+            />
+          )}
+          {page === 'ai-tutor' && token && <AITutorPage token={token} />}
+          {page === 'profile' && token && <ProfilePage token={token} onLogout={handleLogout} />}
+          {page === 'admin' && token && isAdmin && <AdminDashboard token={token} onLogout={handleLogout} />}
+        </main>
 
-      <style>{`
-        .btn-primary { background: #023047; color: white; border: none; padding: 12px 24px; borderRadius: 12px; fontWeight: 700; cursor: pointer; transition: all 0.2s; }
-        .btn-primary:hover { background: #054a6d; transform: translateY(-1px); }
-        .btn-secondary { background: white; color: #64748b; border: 1px solid #e2e8f0; padding: 12px 24px; borderRadius: 12px; fontWeight: 700; cursor: pointer; }
-        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-        .spin-anim { animation: spin 1s linear infinite; }
-      `}</style>
-    </div>
+        <style>{`
+          .btn-primary { background: #023047; color: white; border: none; padding: 12px 24px; borderRadius: 12px; fontWeight: 700; cursor: pointer; transition: all 0.2s; }
+          .btn-primary:hover { background: #054a6d; transform: translateY(-1px); }
+          .btn-secondary { background: white; color: #64748b; border: 1px solid #e2e8f0; padding: 12px 24px; borderRadius: 12px; fontWeight: 700; cursor: pointer; }
+          @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+          .spin-anim { animation: spin 1s linear infinite; }
+        `}</style>
+      </div>
+    </ErrorBoundary>
   )
 }
